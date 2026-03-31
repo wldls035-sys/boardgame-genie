@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>보드게임 지니 🧞</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0b;
+    --surface: #1a1814;
+    --surface2: #242018;
+    --border: #3a3428;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --gold-dim: #7a6330;
+    --text: #f0ead8;
+    --text-muted: #8a8070;
+    --yes: #4a7c5f;
+    --yes-light: #6aab83;
+    --no: #7c4a4a;
+    --no-light: #ab6a6a;
+    --r: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Serif KR', serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+    background-image: radial-gradient(ellipse at 50% 0%, #2a2010 0%, transparent 70%);
+  }
+  header { text-align: center; margin-bottom: 32px; padding-top: 8px; }
+  .genie-icon {
+    font-size: 52px; display: block; margin-bottom: 8px;
+    filter: drop-shadow(0 0 20px rgba(201,168,76,0.4));
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  h1 { font-size: 28px; font-weight: 900; letter-spacing: -0.5px; color: var(--gold-light); text-shadow: 0 0 30px rgba(201,168,76,0.3); }
+  .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 4px; font-family: 'DM Mono', monospace; letter-spacing: 0.05em; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); width: 100%; max-width: 540px; }
+  .bubble-area { padding: 20px 20px 0; min-height: 110px; }
+  .bubble { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r); padding: 16px 18px; font-size: 15px; line-height: 1.7; color: var(--text); position: relative; }
+  .bubble.loading { color: var(--text-muted); font-style: italic; font-size: 14px; }
+  .bubble::before { content: "🧞"; position: absolute; top: -14px; left: 14px; font-size: 18px; filter: drop-shadow(0 0 8px rgba(201,168,76,0.5)); }
+  .btn-area { padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+  .btn-row { display: grid; gap: 8px; }
+  .btn-row-2 { grid-template-columns: 1fr 1fr; }
+  .btn-row-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  button { padding: 11px 8px; border-radius: var(--r); border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-family: 'Noto Serif KR', serif; font-size: 14px; cursor: pointer; transition: all 0.15s; letter-spacing: -0.3px; }
+  button:hover { border-color: var(--gold-dim); background: #2a2418; }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+  .btn-yes { border-color: var(--yes); color: var(--yes-light); background: rgba(74,124,95,0.1); }
+  .btn-yes:hover { background: rgba(74,124,95,0.2); border-color: var(--yes-light); }
+  .btn-no { border-color: var(--no); color: var(--no-light); background: rgba(124,74,74,0.1); }
+  .btn-no:hover { background: rgba(124,74,74,0.2); border-color: var(--no-light); }
+  .btn-gold { border-color: var(--gold-dim); color: var(--gold-light); background: rgba(201,168,76,0.08); font-weight: 700; font-size: 15px; padding: 13px; }
+  .btn-gold:hover { background: rgba(201,168,76,0.15); border-color: var(--gold); }
+  .btn-small { font-size: 12px; padding: 8px; color: var(--text-muted); border-color: transparent; background: transparent; }
+  .btn-small:hover { color: var(--text); background: var(--surface2); border-color: var(--border); }
+  .history-area { border-top: 1px solid var(--border); padding: 12px 20px; }
+  .history-item { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text-muted); padding: 4px 0; border-bottom: 1px solid rgba(58,52,40,0.5); }
+  .history-item:last-child { border-bottom: none; }
+  .history-q { flex: 1; }
+  .history-a { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--gold-dim); white-space: nowrap; }
+  .result-box { padding: 20px; text-align: center; }
+  .result-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.15em; font-family: 'DM Mono', monospace; margin-bottom: 10px; text-transform: uppercase; }
+  .result-game { font-size: 26px; font-weight: 900; color: var(--gold-light); text-shadow: 0 0 20px rgba(201,168,76,0.3); margin-bottom: 8px; line-height: 1.3; }
+  .result-reason { font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 14px; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; }
+  .tag { font-size: 11px; font-family: 'DM Mono', monospace; padding: 3px 10px; border: 1px solid var(--border); border-radius: 99px; color: var(--text-muted); }
+  .correct-flash { animation: flash-g 0.6s ease; }
+  @keyframes flash-g { 0%{background:rgba(74,124,95,0)} 30%{background:rgba(74,124,95,0.2)} 100%{background:var(--surface)} }
+  .wrong-flash { animation: flash-r 0.6s ease; }
+  @keyframes flash-r { 0%{background:rgba(124,74,74,0)} 30%{background:rgba(124,74,74,0.2)} 100%{background:var(--surface)} }
+  @media(max-width:400px){ .btn-row-4{grid-template-columns:1fr 1fr} h1{font-size:22px} }
+</style>
+</head>
+<body>
+<header>
+  <span class="genie-icon">🧞</span>
+  <h1>보드게임 지니</h1>
+  <p class="subtitle">생각한 보드게임을 맞혀볼게요</p>
+</header>
+<div class="card" id="card">
+  <div class="bubble-area">
+    <div class="bubble" id="bubble">보드게임 하나를 마음속으로 정해주세요.<br>준비가 됐으면 아래 버튼을 눌러 시작하세요!</div>
+  </div>
+  <div class="btn-area" id="controls">
+    <button class="btn-gold" onclick="startGame()" style="width:100%;padding:14px;font-size:16px;">게임 시작 →</button>
+  </div>
+  <div id="history-area"></div>
+</div>
+
+<script>const GAMES = [
+// ── 전략/유로 ──
+{name:"카탄",players:[3,4],time:90,difficulty:2,weight:2.3,genre:["전략","개척"],mechanism:["자원관리","교역","주사위"],theme:["중세","섬"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"hex"},
+{name:"아그리콜라",players:[1,5],time:120,difficulty:4,weight:3.6,genre:["전략","일꾼배치"],mechanism:["일꾼배치","핸드관리","자원관리"],theme:["농장","중세"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"테라포밍 마스",players:[1,5],time:150,difficulty:4,weight:3.2,genre:["전략","엔진빌딩"],mechanism:["카드드래프트","타일배치","엔진빌딩"],theme:["우주","SF"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"7 원더스",players:[2,7],time:30,difficulty:2,weight:2.3,genre:["전략","드래프팅"],mechanism:["카드드래프트","동시행동"],theme:["고대문명"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"도미니언",players:[2,4],time:30,difficulty:3,weight:3.0,genre:["덱빌딩"],mechanism:["덱빌딩","카드"],theme:["중세","왕국"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"스플렌더",players:[2,4],time:30,difficulty:2,weight:1.8,genre:["전략","엔진빌딩"],mechanism:["엔진빌딩","수집"],theme:["르네상스","보석"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"chip"},
+{name:"티켓 투 라이드",players:[2,5],time:75,difficulty:2,weight:1.9,genre:["전략","노선"],mechanism:["세트수집","루트빌딩"],theme:["기차","여행"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"카르카손",players:[2,5],time:45,difficulty:2,weight:1.9,genre:["전략","타일배치"],mechanism:["타일배치","지역"],theme:["중세","도시"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"tile"},
+{name:"푸에르토리코",players:[2,5],time:90,difficulty:4,weight:3.5,genre:["전략","일꾼배치"],mechanism:["역할선택","자원관리"],theme:["식민지","농장"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"파워 그리드",players:[2,6],time:120,difficulty:4,weight:3.3,genre:["전략","경제"],mechanism:["경매","네트워크"],theme:["산업","전기","에너지"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"레이스 포 더 갤럭시",players:[2,4],time:30,difficulty:4,weight:3.0,genre:["전략","드래프팅"],mechanism:["동시행동","카드"],theme:["우주","SF"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"르아브르",players:[1,5],time:150,difficulty:4,weight:3.7,genre:["전략","일꾼배치"],mechanism:["일꾼배치","자원관리"],theme:["항구","산업"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"브라스 버밍엄",players:[2,4],time:120,difficulty:4,weight:3.9,genre:["전략","경제"],mechanism:["네트워크","카드"],theme:["산업혁명","영국"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"브라스 랭커셔",players:[2,4],time:120,difficulty:4,weight:3.8,genre:["전략","경제"],mechanism:["네트워크","카드"],theme:["산업혁명","영국"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"윙스팬",players:[1,5],time:70,difficulty:2,weight:2.4,genre:["전략","엔진빌딩"],mechanism:["엔진빌딩","주사위","카드"],theme:["자연","조류"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"아크노바",players:[1,4],time:150,difficulty:4,weight:3.7,genre:["전략","엔진빌딩"],mechanism:["카드","엔진빌딩","타일배치"],theme:["동물원","자연"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"이스탄불",players:[2,5],time:60,difficulty:2,weight:2.2,genre:["전략","이동"],mechanism:["이동","자원관리"],theme:["시장","중동"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"tile"},
+{name:"쓰루 더 에이지스",players:[2,4],time:180,difficulty:5,weight:4.4,genre:["전략","문명"],mechanism:["카드드래프트","자원관리"],theme:["문명","역사"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"트와일라잇 임페리엄",players:[3,6],time:480,difficulty:5,weight:4.3,genre:["전략","4X"],mechanism:["정치","전투","협상"],theme:["우주","SF"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"miniature"},
+{name:"스몰 월드",players:[2,5],time:80,difficulty:2,weight:2.2,genre:["전략","전쟁"],mechanism:["지역장악","전투"],theme:["판타지","영토"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"엘 그란데",players:[2,5],time:90,difficulty:3,weight:3.1,genre:["전략","지역"],mechanism:["지역장악","경매"],theme:["중세","스페인"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"쓰루 더 데저트",players:[2,5],time:45,difficulty:2,weight:2.2,genre:["추상","전략"],mechanism:["지역장악","배치"],theme:["사막"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"사무라이",players:[2,4],time:45,difficulty:2,weight:2.5,genre:["추상","전략"],mechanism:["타일배치","지역"],theme:["일본","사무라이"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"아줄",players:[2,4],time:30,difficulty:2,weight:1.8,genre:["추상","타일배치"],mechanism:["타일배치","드래프트"],theme:["타일","포르투갈"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"tile"},
+{name:"케스카디아",players:[1,4],time:30,difficulty:1,weight:1.8,genre:["타일배치","퍼즐"],mechanism:["타일배치","패턴"],theme:["자연","동물","생태"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"tile"},
+{name:"킹도미노",players:[2,4],time:15,difficulty:1,weight:1.2,genre:["타일배치","가족"],mechanism:["타일배치","드래프트"],theme:["왕국","지형"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"타케노코",players:[2,4],time:45,difficulty:2,weight:1.9,genre:["타일배치","수집"],mechanism:["타일배치","목표카드"],theme:["일본","대나무"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"패치워크",players:[2,2],time:20,difficulty:2,weight:1.7,genre:["타일배치","퍼즐"],mechanism:["타일배치","경제"],theme:["퀼트","패브릭"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"우봉고",players:[1,4],time:30,difficulty:1,weight:1.1,genre:["퍼즐","가족"],mechanism:["퍼즐","실시간"],theme:["아프리카","퍼즐"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"tile"},
+{name:"센추리 스파이스 로드",players:[2,5],time:45,difficulty:2,weight:1.8,genre:["전략","교역"],mechanism:["카드","자원관리","교역"],theme:["향신료","무역"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"chip"},
+{name:"포레스트 셔플",players:[2,5],time:40,difficulty:2,weight:2.0,genre:["전략","카드"],mechanism:["카드","엔진빌딩"],theme:["자연","숲"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"갤러리스트",players:[1,4],time:120,difficulty:4,weight:3.6,genre:["전략","경제"],mechanism:["일꾼배치","경매"],theme:["예술","현대"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"루트",players:[2,4],time:90,difficulty:4,weight:3.5,genre:["전략","비대칭"],mechanism:["비대칭","전투","지역"],theme:["숲","동물"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"버슬 인 마이 머셀룸",players:[1,5],time:60,difficulty:2,weight:2.0,genre:["타일배치","전략"],mechanism:["타일배치","수집"],theme:["버섯","자연"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"tile"},
+{name:"온 마스",players:[1,4],time:150,difficulty:5,weight:4.0,genre:["전략","SF"],mechanism:["엔진빌딩","자원관리"],theme:["화성","SF"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"퀀텀",players:[2,4],time:60,difficulty:3,weight:2.7,genre:["전략","SF"],mechanism:["주사위","지역장악"],theme:["우주","SF"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"넥서스 옵스",players:[2,6],time:90,difficulty:3,weight:2.5,genre:["전략","전쟁"],mechanism:["주사위","지역장악"],theme:["SF","채굴"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"miniature"},
+{name:"리스크",players:[2,6],time:180,difficulty:2,weight:2.1,genre:["전쟁","전략"],mechanism:["지역장악","주사위","전투"],theme:["세계정복","현대"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"시빌리제이션",players:[2,4],time:240,difficulty:5,weight:4.0,genre:["전략","4X","전쟁"],mechanism:["문명","전투","기술"],theme:["문명","역사"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"파르테논",players:[2,5],time:60,difficulty:3,weight:2.8,genre:["전략","경제"],mechanism:["교역","경매"],theme:["그리스"],coop:false,luck:false,negotiation:true,bluff:false,famous:false,expansion:false,solo:false,component:"wooden"},
+{name:"앤데버 에이지 오브 세일",players:[3,5],time:90,difficulty:3,weight:3.0,genre:["전략","탐험"],mechanism:["엔진빌딩","지역"],theme:["탐험","역사"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"앙코르",players:[1,2],time:30,difficulty:2,weight:1.9,genre:["타일배치","추상"],mechanism:["타일배치","패턴"],theme:["음악","공연"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"tile"},
+{name:"산 후안",players:[2,4],time:45,difficulty:2,weight:2.2,genre:["전략","카드"],mechanism:["역할선택","카드"],theme:["카리브","항구"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"그레이트 웨스턴 트레일",players:[1,4],time:150,difficulty:4,weight:3.7,genre:["전략","덱빌딩"],mechanism:["덱빌딩","이동","자원관리"],theme:["서부","목축"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"봉건제",players:[2,4],time:75,difficulty:3,weight:2.8,genre:["전략","타일배치"],mechanism:["타일배치","전투"],theme:["중세","봉건"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"wooden"},
+{name:"알함브라",players:[2,6],time:60,difficulty:2,weight:2.0,genre:["타일배치","경제"],mechanism:["경매","타일배치"],theme:["중세","이슬람"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"tile"},
+{name:"바이킹",players:[2,4],time:60,difficulty:3,weight:2.8,genre:["전략","타일배치"],mechanism:["경매","타일배치"],theme:["바이킹"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"보태니크",players:[2,4],time:60,difficulty:3,weight:2.8,genre:["전략","타일배치"],mechanism:["타일배치","패턴"],theme:["식물","정원"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"마라케시",players:[2,4],time:45,difficulty:2,weight:1.5,genre:["가족","전략"],mechanism:["이동","경매"],theme:["시장","중동"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"아줄 썸머 파빌리온",players:[2,4],time:45,difficulty:3,weight:2.2,genre:["추상","타일배치"],mechanism:["타일배치","드래프트"],theme:["포르투갈","궁전"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"아줄 퀸스 가든",players:[2,4],time:45,difficulty:3,weight:2.4,genre:["추상","타일배치"],mechanism:["타일배치","드래프트"],theme:["정원","왕실"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"보난자",players:[2,7],time:45,difficulty:2,weight:1.6,genre:["파티","거래"],mechanism:["교역","세트수집"],theme:["콩농사"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"피렌체의 왕자들",players:[2,5],time:60,difficulty:3,weight:2.8,genre:["타일배치","경매"],mechanism:["경매","타일배치"],theme:["르네상스","이탈리아"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"마이 시티",players:[2,4],time:30,difficulty:2,weight:1.8,genre:["타일배치","레거시"],mechanism:["타일배치","레거시"],theme:["도시건설"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"워터딥의 군주들",players:[2,5],time:90,difficulty:3,weight:2.6,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드"],theme:["판타지","D&D"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"빌라 팔레티",players:[2,5],time:45,difficulty:2,weight:2.0,genre:["전략","카드"],mechanism:["카드","경매"],theme:["르네상스"],coop:false,luck:true,negotiation:true,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"카드라인",players:[2,6],time:20,difficulty:1,weight:1.2,genre:["가족","카드"],mechanism:["정렬","추측"],theme:["지식"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"타임라인",players:[2,8],time:15,difficulty:1,weight:1.1,genre:["가족","교육"],mechanism:["정렬","추측"],theme:["역사","지식"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"야수의 집",players:[2,4],time:30,difficulty:2,weight:1.8,genre:["협동","퍼즐"],mechanism:["협동","이동"],theme:["판타지"],coop:true,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"크리쳐 컴포트",players:[1,4],time:60,difficulty:2,weight:2.3,genre:["타일배치","전략"],mechanism:["주사위","수집"],theme:["동물","아늑함"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"나무 밑에서",players:[1,5],time:60,difficulty:2,weight:2.1,genre:["타일배치","협동"],mechanism:["타일배치","협동"],theme:["자연","숲"],coop:true,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:true,component:"tile"},
+{name:"하이브",players:[2,2],time:20,difficulty:3,weight:2.5,genre:["추상","전략"],mechanism:["배치","이동"],theme:["곤충","추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"hex"},
+{name:"블로커스",players:[2,4],time:20,difficulty:1,weight:1.7,genre:["추상","가족"],mechanism:["타일배치","면적"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"쿼리도",players:[2,4],time:15,difficulty:2,weight:2.0,genre:["추상","전략"],mechanism:["이동","장벽"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"아발론",players:[2,2],time:30,difficulty:3,weight:2.8,genre:["추상","전략"],mechanism:["격자","밀기"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"marble"},
+{name:"산토리니",players:[2,4],time:20,difficulty:2,weight:2.0,genre:["추상","전략"],mechanism:["이동","건설"],theme:["그리스"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"체스",players:[2,2],time:60,difficulty:4,weight:4.0,genre:["추상","전략"],mechanism:["격자이동","전투"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"바둑",players:[2,2],time:120,difficulty:5,weight:5.0,genre:["추상","전략"],mechanism:["격자","지역장악"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"장기",players:[2,2],time:60,difficulty:4,weight:3.5,genre:["추상","전략"],mechanism:["격자이동","전투"],theme:["전통"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"오목",players:[2,2],time:15,difficulty:2,weight:1.5,genre:["추상"],mechanism:["격자"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"커넥트 포",players:[2,2],time:10,difficulty:1,weight:1.3,genre:["추상","가족"],mechanism:["격자"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"plastic"},
+{name:"헥스",players:[2,2],time:30,difficulty:3,weight:2.5,genre:["추상"],mechanism:["격자","연결"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"hex"},
+// ── 협동/모험 ──
+{name:"팬데믹",players:[1,4],time:60,difficulty:3,weight:2.4,genre:["협동","전략"],mechanism:["협동","손패관리","이동"],theme:["현대","질병"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"팬데믹 레거시 시즌1",players:[2,4],time:60,difficulty:3,weight:2.8,genre:["협동","레거시"],mechanism:["협동","레거시","이동"],theme:["현대","질병"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"팬데믹 레거시 시즌2",players:[2,4],time:60,difficulty:3,weight:3.0,genre:["협동","레거시"],mechanism:["협동","레거시"],theme:["현대","포스트아포칼립스"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"글룸헤이븐",players:[1,4],time:120,difficulty:4,weight:3.9,genre:["RPG","협동","레거시"],mechanism:["협동","카드","던전","캠페인"],theme:["판타지","모험"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"miniature"},
+{name:"글룸헤이븐 죠스 오브 더 라이언",players:[1,4],time:60,difficulty:3,weight:3.1,genre:["RPG","협동","레거시"],mechanism:["협동","카드","던전","캠페인"],theme:["판타지","모험"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"miniature"},
+{name:"아컴 호러",players:[1,6],time:180,difficulty:4,weight:3.5,genre:["협동","호러"],mechanism:["협동","카드","주사위"],theme:["크툴루","1920s"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"아컴 호러 카드게임",players:[1,4],time:120,difficulty:3,weight:3.6,genre:["협동","덱빌딩"],mechanism:["협동","덱빌딩","카드"],theme:["크툴루","1920s"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"엘더사인",players:[1,8],time:90,difficulty:3,weight:2.7,genre:["협동","호러"],mechanism:["협동","주사위"],theme:["크툴루","1920s"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"매직 메이즈",players:[1,8],time:15,difficulty:2,weight:1.7,genre:["협동","실시간"],mechanism:["협동","실시간","타일배치"],theme:["판타지","미로"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"tile"},
+{name:"포비든 아일랜드",players:[2,4],time:30,difficulty:2,weight:1.7,genre:["협동"],mechanism:["협동","이동"],theme:["모험","탐험"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"포비든 데저트",players:[2,5],time:45,difficulty:2,weight:2.0,genre:["협동"],mechanism:["협동","이동","탐색"],theme:["사막","탐험"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"스피릿 아일랜드",players:[1,4],time:120,difficulty:4,weight:4.0,genre:["협동","전략"],mechanism:["협동","카드","지역"],theme:["판타지","자연"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"레전드 오브 안도르",players:[2,4],time:90,difficulty:3,weight:2.7,genre:["협동","RPG"],mechanism:["협동","퀘스트"],theme:["판타지","모험"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"잠입",players:[1,4],time:90,difficulty:4,weight:3.2,genre:["협동","퍼즐"],mechanism:["협동","프로그래밍"],theme:["도둑","현대"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"반지의 제왕",players:[2,5],time:90,difficulty:3,weight:2.8,genre:["협동","판타지"],mechanism:["협동","카드"],theme:["반지의제왕","판타지"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"레드 드래곤 인",players:[2,4],time:45,difficulty:2,weight:1.8,genre:["협동","카드"],mechanism:["협동","카드"],theme:["판타지","선술집"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"타임스토리즈",players:[2,4],time:90,difficulty:3,weight:2.5,genre:["협동","스토리","레거시"],mechanism:["협동","어드벤처","카드"],theme:["SF","시간여행"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"디센트",players:[2,5],time:120,difficulty:3,weight:3.1,genre:["RPG","던전"],mechanism:["던전","전투"],theme:["판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"miniature"},
+{name:"방랑기사단",players:[1,4],time:90,difficulty:3,weight:2.8,genre:["협동","RPG"],mechanism:["협동","카드","모험"],theme:["판타지","기사"],coop:true,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:true,component:"card"},
+{name:"엑시트 시리즈",players:[1,4],time:60,difficulty:3,weight:2.5,genre:["탈출방","퍼즐"],mechanism:["협동","퍼즐"],theme:["미스터리","탈출"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"언락 시리즈",players:[2,6],time:60,difficulty:3,weight:2.3,genre:["탈출방","협동"],mechanism:["협동","퍼즐","카드"],theme:["탈출","모험"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"룸 25",players:[2,6],time:45,difficulty:2,weight:2.0,genre:["탈출방","협동"],mechanism:["협동","숨겨진역할","이동"],theme:["SF","탈출"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"크라임줌",players:[2,4],time:75,difficulty:3,weight:2.3,genre:["추리","협동"],mechanism:["협동","추리"],theme:["범죄","현대"],coop:true,luck:false,negotiation:false,bluff:false,famous:false,expansion:true,solo:false,component:"card"},
+{name:"탐정: 시티 오브 앤젤스",players:[1,5],time:120,difficulty:3,weight:2.5,genre:["추리","스토리"],mechanism:["추리","카드"],theme:["1940년대","범죄"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:true,solo:true,component:"card"},
+{name:"하우스 오브 다 빈치",players:[1,4],time:75,difficulty:3,weight:2.5,genre:["탈출방","퍼즐"],mechanism:["협동","퍼즐"],theme:["르네상스","미스터리"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"다스 보트",players:[1,6],time:180,difficulty:3,weight:3.0,genre:["협동","전략"],mechanism:["협동","이동"],theme:["전쟁","해전"],coop:true,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:true,component:"wooden"},
+{name:"팬텀 오페라",players:[2,6],time:45,difficulty:2,weight:2.0,genre:["협동"],mechanism:["협동","이동"],theme:["오페라","유령"],coop:true,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"판도라의 상자",players:[2,6],time:30,difficulty:2,weight:1.5,genre:["가족","협동"],mechanism:["카드"],theme:["신화"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"롤 포 더 갤럭시",players:[2,5],time:45,difficulty:2,weight:2.5,genre:["주사위","전략"],mechanism:["주사위","엔진빌딩"],theme:["우주","SF"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"dice"},
+{name:"야찌",players:[1,99],time:30,difficulty:1,weight:1.3,genre:["주사위","가족"],mechanism:["주사위","세트수집"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"dice"},
+{name:"킹 오브 도쿄",players:[2,6],time:30,difficulty:1,weight:1.5,genre:["주사위","전투"],mechanism:["주사위","전투"],theme:["괴수","도쿄"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"dice"},
+{name:"킹 오브 뉴욕",players:[2,6],time:40,difficulty:2,weight:1.7,genre:["주사위","전투"],mechanism:["주사위","전투"],theme:["괴수","뉴욕"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"dice"},
+{name:"캔트 스탑",players:[2,4],time:30,difficulty:1,weight:1.5,genre:["가족","주사위"],mechanism:["주사위","밀거나서거나"],theme:["산악"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"dice"},
+{name:"롤 플레이어",players:[1,4],time:60,difficulty:2,weight:2.5,genre:["주사위","RPG"],mechanism:["주사위","드래프트"],theme:["판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"dice"},
+{name:"갈락시 트루커",players:[2,4],time:60,difficulty:2,weight:2.2,genre:["전략","파티"],mechanism:["실시간","퍼즐","이동"],theme:["우주","화물"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"클랭크",players:[2,4],time:90,difficulty:3,weight:2.5,genre:["덱빌딩","RPG"],mechanism:["덱빌딩","던전","이동"],theme:["판타지","도둑"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"썬더스톤",players:[1,5],time:60,difficulty:3,weight:2.8,genre:["덱빌딩","RPG"],mechanism:["덱빌딩","던전"],theme:["판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"스타 리얼름스",players:[2,6],time:20,difficulty:2,weight:2.4,genre:["덱빌딩"],mechanism:["덱빌딩","전투"],theme:["우주","SF"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"아센션",players:[1,4],time:30,difficulty:2,weight:2.2,genre:["덱빌딩"],mechanism:["덱빌딩","카드"],theme:["판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+// ── 파티/소셜 ──
+{name:"할리갈리",players:[2,6],time:15,difficulty:1,weight:1.0,genre:["파티","반사신경"],mechanism:["반응","벨"],theme:["과일"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"코드네임",players:[4,8],time:15,difficulty:2,weight:1.5,genre:["파티","단어"],mechanism:["팀","단어"],theme:["스파이"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"코드네임 픽처스",players:[4,8],time:15,difficulty:2,weight:1.5,genre:["파티","단어"],mechanism:["팀","단어","그림"],theme:["스파이"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"저스트 원",players:[3,7],time:20,difficulty:1,weight:1.1,genre:["파티","협동"],mechanism:["협동","단어"],theme:["현대"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"딕싯",players:[3,6],time:30,difficulty:1,weight:1.1,genre:["파티","추측"],mechanism:["투표","스토리텔링"],theme:["환상","동화"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"딕싯 오디세이",players:[3,12],time:30,difficulty:1,weight:1.2,genre:["파티","추측"],mechanism:["투표","스토리텔링"],theme:["환상","동화"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"텔레스트레이션",players:[4,8],time:30,difficulty:1,weight:1.1,genre:["파티"],mechanism:["그림","단어"],theme:["현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"board"},
+{name:"뱅",players:[3,7],time:40,difficulty:2,weight:1.7,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","카드"],theme:["서부"],coop:false,luck:true,negotiation:true,bluff:true,famous:true,expansion:true,solo:false,component:"card"},
+{name:"마피아",players:[6,12],time:20,difficulty:1,weight:1.2,genre:["파티","숨겨진역할"],mechanism:["투표","사회추론"],theme:["마을"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"웨어울프",players:[5,15],time:15,difficulty:1,weight:1.3,genre:["파티","숨겨진역할"],mechanism:["투표","사회추론"],theme:["늑대인간","마을"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"언더커버",players:[4,12],time:20,difficulty:1,weight:1.1,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","단어"],theme:["현대"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"쉐도우 헌터즈",players:[4,8],time:45,difficulty:2,weight:1.9,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","전투"],theme:["판타지","호러"],coop:false,luck:true,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"러브레터",players:[2,6],time:20,difficulty:1,weight:1.2,genre:["파티","전략"],mechanism:["손패관리","추론"],theme:["왕궁","연애"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"스파이폴",players:[3,8],time:10,difficulty:1,weight:1.3,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","질문"],theme:["스파이"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:true,solo:false,component:"card"},
+{name:"원나잇 얼티밋 웨어울프",players:[3,10],time:10,difficulty:2,weight:1.5,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","역할교체"],theme:["늑대인간"],coop:false,luck:true,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"얼티밋 웨어울프 딜럭스",players:[5,68],time:30,difficulty:1,weight:1.5,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","투표"],theme:["늑대인간"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"스컬",players:[3,6],time:30,difficulty:1,weight:1.3,genre:["파티","블러핑"],mechanism:["블러핑","베팅"],theme:["해적","바이커"],coop:false,luck:false,negotiation:false,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"레지스탕스",players:[5,10],time:30,difficulty:2,weight:1.6,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","투표"],theme:["스파이","저항군"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"임포스터",players:[3,8],time:30,difficulty:1,weight:1.3,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","단어"],theme:["현대"],coop:false,luck:false,negotiation:true,bluff:true,famous:false,expansion:false,solo:false,component:"card"},
+{name:"도블",players:[2,8],time:15,difficulty:1,weight:1.1,genre:["가족","파티"],mechanism:["반응","패턴"],theme:["현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"루미큐브",players:[2,4],time:60,difficulty:2,weight:1.7,genre:["가족","숫자"],mechanism:["세트수집","타일"],theme:["숫자"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"유노",players:[2,10],time:30,difficulty:1,weight:1.0,genre:["가족","카드"],mechanism:["카드","색/숫자"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"젠가",players:[2,6],time:15,difficulty:1,weight:1.0,genre:["가족","기술"],mechanism:["쌓기"],theme:["현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"픽셔너리",players:[4,10],time:30,difficulty:1,weight:1.0,genre:["파티","그림"],mechanism:["팀","그림"],theme:["현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"픽토매니아",players:[3,6],time:25,difficulty:1,weight:1.2,genre:["파티","그림"],mechanism:["그림","동시행동"],theme:["현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"board"},
+{name:"타부",players:[4,10],time:20,difficulty:1,weight:1.0,genre:["파티","단어"],mechanism:["팀","단어"],theme:["현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"러미",players:[2,6],time:30,difficulty:1,weight:1.2,genre:["가족","카드"],mechanism:["세트수집","카드"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"인사이더",players:[4,8],time:15,difficulty:1,weight:1.3,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","질문"],theme:["현대"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"배틀스타 갈락티카",players:[3,6],time:180,difficulty:4,weight:3.5,genre:["협동","숨겨진역할"],mechanism:["숨겨진역할","협동"],theme:["SF","배틀스타갈락티카"],coop:false,luck:true,negotiation:true,bluff:true,famous:true,expansion:true,solo:false,component:"card"},
+{name:"비아 네브로사",players:[2,4],time:60,difficulty:3,weight:2.6,genre:["전략","네트워크"],mechanism:["네트워크","타일배치"],theme:["기차","철도"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+// ── 가족/어린이/파티 ──
+{name:"할리갈리 딜럭스",players:[2,6],time:15,difficulty:1,weight:1.0,genre:["파티","반사신경"],mechanism:["반응","카드"],theme:["과일"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"코코너츠",players:[2,4],time:15,difficulty:1,weight:1.1,genre:["가족","기술"],mechanism:["던지기"],theme:["원숭이","과일"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"피치카",players:[2,6],time:20,difficulty:1,weight:1.0,genre:["가족","카드"],mechanism:["카드","세트수집"],theme:["낚시"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"라보카",players:[2,2],time:15,difficulty:1,weight:1.2,genre:["추상","협동"],mechanism:["퍼즐","협동"],theme:["요리"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"아이스 쿨",players:[2,4],time:20,difficulty:1,weight:1.1,genre:["가족","기술"],mechanism:["플리킹","기술"],theme:["학교","물고기"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"치킨차차",players:[2,4],time:20,difficulty:1,weight:1.0,genre:["어린이","가족"],mechanism:["기억","이동"],theme:["닭","어린이"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"스택버거",players:[2,4],time:15,difficulty:1,weight:1.0,genre:["가족","기술"],mechanism:["쌓기"],theme:["음식"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"닥터 유후",players:[2,6],time:20,difficulty:1,weight:1.0,genre:["가족","반사신경"],mechanism:["반응","세트"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"미카도",players:[2,6],time:15,difficulty:1,weight:1.0,genre:["가족","기술"],mechanism:["기술"],theme:["일본"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"올리버스 매직 오벌",players:[2,4],time:20,difficulty:1,weight:1.5,genre:["가족","기술"],mechanism:["자석","기술"],theme:["마법"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"magnet"},
+{name:"부루마블",players:[2,6],time:120,difficulty:1,weight:1.3,genre:["가족","경제"],mechanism:["주사위","이동","부동산"],theme:["부동산","한국"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"board"},
+{name:"모노폴리",players:[2,8],time:120,difficulty:1,weight:1.6,genre:["가족","경제"],mechanism:["주사위","이동","부동산"],theme:["부동산"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"board"},
+{name:"클루",players:[3,6],time:45,difficulty:1,weight:1.6,genre:["추리","가족"],mechanism:["추리","이동"],theme:["범죄","저택"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"board"},
+{name:"배틀십",players:[2,2],time:30,difficulty:1,weight:1.2,genre:["전쟁"],mechanism:["격자","추리"],theme:["해전"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"board"},
+{name:"어 웜스 조트",players:[2,4],time:20,difficulty:1,weight:1.2,genre:["가족","주사위"],mechanism:["주사위","세트수집"],theme:["지렁이","음식"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"dice"},
+{name:"슬랩잭",players:[2,6],time:15,difficulty:1,weight:1.0,genre:["파티","반사신경"],mechanism:["반응","카드"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"덩크 더 퍽",players:[2,4],time:15,difficulty:1,weight:1.0,genre:["가족","기술"],mechanism:["기술"],theme:["현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"physical"},
+{name:"치킨 아웃",players:[2,6],time:20,difficulty:1,weight:1.2,genre:["파티","주사위"],mechanism:["주사위","밀거나서거나"],theme:["닭"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"dice"},
+{name:"스크래블",players:[2,4],time:90,difficulty:2,weight:1.8,genre:["파티","단어"],mechanism:["단어","타일배치"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+// ── 덱빌딩/카드게임 ──
+{name:"매직 더 개더링",players:[2,4],time:30,difficulty:4,weight:3.4,genre:["덱빌딩","전투"],mechanism:["덱빌딩","카드","전투"],theme:["판타지","마법"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"포켓몬 카드게임",players:[2,2],time:30,difficulty:3,weight:2.8,genre:["덱빌딩","전투"],mechanism:["덱빌딩","카드","전투"],theme:["포켓몬","만화"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"유희왕",players:[2,2],time:30,difficulty:4,weight:3.5,genre:["덱빌딩","전투"],mechanism:["덱빌딩","카드","전투"],theme:["판타지","만화"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"네트러너",players:[2,2],time:45,difficulty:4,weight:3.5,genre:["덱빌딩","전략"],mechanism:["덱빌딩","비대칭","카드"],theme:["사이버펑크","SF"],coop:false,luck:true,negotiation:false,bluff:true,famous:true,expansion:true,solo:false,component:"card"},
+{name:"셰도우런 크로스파이어",players:[2,4],time:60,difficulty:3,weight:2.5,genre:["협동","RPG"],mechanism:["협동","카드"],theme:["SF","사이버펑크"],coop:true,luck:true,negotiation:false,bluff:false,famous:false,expansion:true,solo:false,component:"card"},
+{name:"플레인체이스",players:[2,6],time:60,difficulty:3,weight:2.5,genre:["덱빌딩","전투"],mechanism:["덱빌딩","카드"],theme:["판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"배틀콘",players:[2,4],time:20,difficulty:3,weight:2.5,genre:["전투","전략"],mechanism:["카드","전투","동시행동"],theme:["격투"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"포커",players:[2,8],time:60,difficulty:2,weight:1.8,genre:["카드","도박"],mechanism:["카드","베팅","블러핑"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+// ── 미니어처/전쟁 ──
+{name:"킬팀",players:[2,2],time:60,difficulty:3,weight:3.0,genre:["전투","미니어처"],mechanism:["미니어처","전투"],theme:["SF","Warhammer"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"miniature"},
+{name:"스타워즈 임페리얼 어썰트",players:[2,5],time:120,difficulty:3,weight:3.2,genre:["RPG","전투"],mechanism:["던전","협동"],theme:["SF","스타워즈"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"miniature"},
+{name:"스타크래프트 보드게임",players:[2,6],time:240,difficulty:5,weight:4.2,genre:["전략","전쟁"],mechanism:["전투","자원관리","비대칭"],theme:["SF","스타크래프트"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"miniature"},
+{name:"건담 워",players:[2,4],time:90,difficulty:3,weight:3.0,genre:["전략","전투"],mechanism:["카드","전투"],theme:["SF","건담"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:true,solo:false,component:"miniature"},
+{name:"블러드레이지",players:[2,4],time:90,difficulty:3,weight:3.4,genre:["전략","미니어처"],mechanism:["드래프트","전투","지역"],theme:["바이킹","신화"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"miniature"},
+// ── 비대칭/특수 ──
+{name:"스피드",players:[2,2],time:10,difficulty:1,weight:1.0,genre:["파티","반사신경"],mechanism:["반응","카드"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"쇼텐토텐",players:[2,2],time:15,difficulty:2,weight:1.8,genre:["추상","카드"],mechanism:["카드","패턴"],theme:["일본","전통"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"메가라",players:[2,4],time:45,difficulty:2,weight:2.0,genre:["전략","카드"],mechanism:["카드","전투"],theme:["그리스신화"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"엘도라도",players:[2,4],time:45,difficulty:2,weight:1.9,genre:["덱빌딩","이동"],mechanism:["덱빌딩","이동"],theme:["정글","탐험"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"퀸스 갬빗",players:[2,2],time:20,difficulty:3,weight:2.5,genre:["추상","전략"],mechanism:["격자","전투"],theme:["체스","TV드라마"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"wooden"},
+{name:"에버델",players:[1,4],time:90,difficulty:3,weight:2.8,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드","엔진빌딩"],theme:["동물","숲"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"잎사귀",players:[1,4],time:60,difficulty:2,weight:2.2,genre:["타일배치","전략"],mechanism:["타일배치","카드"],theme:["자연","나무"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"tile"},
+{name:"카탄 주니어",players:[2,4],time:30,difficulty:1,weight:1.3,genre:["가족","어린이"],mechanism:["자원관리","교역"],theme:["해적"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"마이 퍼스트 카탄",players:[2,4],time:20,difficulty:1,weight:1.1,genre:["가족","어린이"],mechanism:["자원관리"],theme:["섬"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"셰리프 오브 노팅엄",players:[3,5],time:60,difficulty:2,weight:2.0,genre:["파티","블러핑"],mechanism:["블러핑","교역","협상"],theme:["중세","시장"],coop:false,luck:true,negotiation:true,bluff:true,famous:true,expansion:true,solo:false,component:"card"},
+{name:"티켓 투 라이드 유럽",players:[2,5],time:75,difficulty:2,weight:2.0,genre:["전략","노선"],mechanism:["세트수집","루트빌딩"],theme:["기차","유럽"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"티켓 투 라이드 아메리카",players:[2,5],time:75,difficulty:2,weight:1.9,genre:["전략","노선"],mechanism:["세트수집","루트빌딩"],theme:["기차","미국"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"노 땡스",players:[3,7],time:20,difficulty:1,weight:1.2,genre:["파티","카드"],mechanism:["카드","베팅","밀거나서거나"],theme:["현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"타이니 에픽 갤럭시",players:[1,5],time:30,difficulty:2,weight:2.2,genre:["전략","SF"],mechanism:["주사위","이동","엔진빌딩"],theme:["우주","SF"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"타이니 에픽 던전",players:[1,4],time:45,difficulty:3,weight:2.5,genre:["RPG","협동"],mechanism:["협동","던전","카드"],theme:["판타지"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"메이지 나이트",players:[1,4],time:180,difficulty:5,weight:4.3,genre:["RPG","전략"],mechanism:["덱빌딩","탐험","전투"],theme:["판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"루이스 앤 클락",players:[1,5],time:90,difficulty:3,weight:3.0,genre:["전략","협동"],mechanism:["덱빌딩","이동"],theme:["탐험","미국"],coop:true,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:true,component:"card"},
+{name:"로빈슨 크루소",players:[1,4],time:120,difficulty:4,weight:3.8,genre:["협동","생존"],mechanism:["협동","주사위","이벤트"],theme:["무인도","생존"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"화이트채플 살인사건",players:[2,2],time:90,difficulty:3,weight:2.8,genre:["추리","비대칭"],mechanism:["비대칭","이동","추리"],theme:["빅토리아","잭더리퍼"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"board"},
+{name:"킹즈버그",players:[2,5],time:60,difficulty:2,weight:2.2,genre:["주사위","전략"],mechanism:["주사위","일꾼배치"],theme:["중세","왕국"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"dice"},
+{name:"아쿠에둑타스",players:[2,4],time:45,difficulty:3,weight:2.8,genre:["추상","전략"],mechanism:["타일배치","네트워크"],theme:["로마"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"암호명 듀엣",players:[2,2],time:20,difficulty:2,weight:1.7,genre:["협동","단어"],mechanism:["협동","단어","팀"],theme:["스파이"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"스플렌더 마블",players:[2,4],time:30,difficulty:2,weight:1.9,genre:["전략","엔진빌딩"],mechanism:["엔진빌딩","수집"],theme:["마블","슈퍼히어로"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"chip"},
+{name:"탐정의 도시",players:[1,5],time:120,difficulty:3,weight:2.8,genre:["추리","협동"],mechanism:["추리","협동","조사"],theme:["범죄","현대"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"피아자",players:[2,4],time:60,difficulty:3,weight:2.7,genre:["전략","타일배치"],mechanism:["타일배치","지역","경매"],theme:["이탈리아"],coop:false,luck:false,negotiation:true,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"캐슬 팬닉",players:[1,6],time:60,difficulty:2,weight:1.8,genre:["협동","전략"],mechanism:["협동","주사위"],theme:["중세","성"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"임페리얼",players:[2,6],time:120,difficulty:4,weight:3.5,genre:["전략","경제"],mechanism:["경매","투자","전쟁"],theme:["유럽","제국"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"셰프마스터",players:[2,4],time:45,difficulty:2,weight:2.0,genre:["전략","카드"],mechanism:["카드","자원관리"],theme:["요리","레스토랑"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"가이아 프로젝트",players:[1,4],time:150,difficulty:5,weight:4.4,genre:["전략","SF"],mechanism:["엔진빌딩","지역","자원관리"],theme:["우주","SF"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"카르타헤나",players:[2,5],time:30,difficulty:2,weight:1.8,genre:["전략","이동"],mechanism:["카드","이동"],theme:["해적","탈출"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"포트로얄",players:[2,5],time:30,difficulty:2,weight:1.7,genre:["카드","전략"],mechanism:["카드","밀거나서거나"],theme:["해적","무역"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"인카",players:[2,4],time:45,difficulty:2,weight:2.0,genre:["탐험","협동"],mechanism:["협동","이동","수집"],theme:["잉카","탐험"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"스컬킹",players:[2,6],time:30,difficulty:2,weight:1.9,genre:["카드","트릭테이킹"],mechanism:["트릭테이킹","베팅"],theme:["해적"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"뮤지엄",players:[2,4],time:60,difficulty:3,weight:2.6,genre:["전략","수집"],mechanism:["드래프트","세트수집"],theme:["박물관","예술"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:true,solo:false,component:"card"},
+{name:"폭발하는 새끼고양이",players:[2,5],time:15,difficulty:1,weight:1.1,genre:["파티","카드"],mechanism:["카드","전략"],theme:["고양이","유머"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"좀비사이드",players:[1,6],time:90,difficulty:3,weight:2.9,genre:["협동","미니어처"],mechanism:["협동","미니어처","이동"],theme:["좀비","현대"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"miniature"},
+{name:"젝스 님트",players:[2,10],time:45,difficulty:2,weight:1.5,genre:["파티","카드"],mechanism:["동시행동","카드"],theme:["현대","소"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"이스케이프 룸 더 게임",players:[3,5],time:60,difficulty:3,weight:2.5,genre:["탈출방","협동"],mechanism:["협동","퍼즐","실시간"],theme:["탈출"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"그랜드 오스트리아 호텔",players:[2,4],time:90,difficulty:4,weight:3.5,genre:["전략","주사위"],mechanism:["주사위","일꾼배치","자원관리"],theme:["호텔","오스트리아"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"dice"},
+{name:"대항해시대 보드게임",players:[2,4],time:90,difficulty:3,weight:2.8,genre:["전략","탐험"],mechanism:["이동","수집","교역"],theme:["탐험","항해"],coop:false,luck:true,negotiation:true,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"워터게이트",players:[2,2],time:60,difficulty:3,weight:2.9,genre:["전략","비대칭"],mechanism:["카드","비대칭","이동"],theme:["현대","정치","냉전"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"드래곤 캐슬",players:[2,4],time:45,difficulty:2,weight:2.1,genre:["타일배치","전략"],mechanism:["타일배치","드래프트","세트수집"],theme:["용","동아시아"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"아르나크의 잃어버린 유적",players:[1,4],time:90,difficulty:3,weight:2.9,genre:["전략","탐험"],mechanism:["덱빌딩","일꾼배치","탐험"],theme:["고고학","탐험"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"런던",players:[2,4],time:90,difficulty:3,weight:3.1,genre:["전략","카드"],mechanism:["카드","엔진빌딩"],theme:["런던","역사"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"마스터마인드",players:[2,2],time:20,difficulty:2,weight:1.8,genre:["추상","추리"],mechanism:["추리","격자"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"board"},
+{name:"오르도",players:[2,2],time:30,difficulty:3,weight:2.6,genre:["추상","전략"],mechanism:["격자","이동"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"wooden"},
+{name:"클릭스",players:[2,4],time:20,difficulty:1,weight:1.3,genre:["추상","가족"],mechanism:["격자"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"plastic"},
+{name:"스펙트라",players:[2,4],time:30,difficulty:2,weight:1.8,genre:["추상","전략"],mechanism:["이동","지역"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"wooden"},
+{name:"바이러스",players:[2,4],time:30,difficulty:2,weight:1.7,genre:["파티","카드"],mechanism:["카드","수집"],theme:["바이러스","신체"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"스페이스 베이스",players:[2,5],time:60,difficulty:2,weight:2.2,genre:["전략","주사위"],mechanism:["주사위","엔진빌딩"],theme:["우주","SF"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"포비든 스카이",players:[2,5],time:60,difficulty:3,weight:2.3,genre:["협동"],mechanism:["협동","이동"],theme:["하늘","탐험"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"캐슬 오브 매드 킹 루드비히",players:[1,4],time:90,difficulty:3,weight:2.7,genre:["타일배치","전략"],mechanism:["타일배치","경매"],theme:["성","중세"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:true,solo:true,component:"tile"},
+{name:"메디치",players:[2,6],time:60,difficulty:2,weight:2.3,genre:["경제","경매"],mechanism:["경매","세트수집"],theme:["르네상스","무역"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"카오스 인 더 올드 월드",players:[3,4],time:120,difficulty:4,weight:3.6,genre:["전략","비대칭"],mechanism:["비대칭","지역장악"],theme:["판타지","워해머"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"miniature"},
+{name:"다빈치 코드",players:[2,4],time:30,difficulty:2,weight:1.6,genre:["추리","파티"],mechanism:["추리","정보"],theme:["숫자","추리"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"인디고",players:[2,4],time:30,difficulty:2,weight:1.9,genre:["추상","전략"],mechanism:["타일배치","이동"],theme:["보석","마법"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"차이나타운",players:[2,5],time:45,difficulty:2,weight:2.0,genre:["경제","교역"],mechanism:["교역","타일배치"],theme:["도시","중국"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"아그리콜라 동물이 우선",players:[1,4],time:30,difficulty:2,weight:2.0,genre:["전략","타일배치"],mechanism:["타일배치","자원관리"],theme:["농장","동물"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"tile"},
+{name:"파밀리아",players:[2,4],time:45,difficulty:2,weight:2.0,genre:["전략","카드"],mechanism:["카드","세트수집"],theme:["가족","마피아"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"오사카",players:[2,4],time:45,difficulty:2,weight:2.2,genre:["전략","타일배치"],mechanism:["타일배치","세트수집"],theme:["일본","시장"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"상트페테르부르크",players:[2,4],time:60,difficulty:2,weight:2.3,genre:["전략","카드"],mechanism:["카드","경매"],theme:["러시아","역사"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"스카이팀",players:[2,2],time:15,difficulty:2,weight:2.1,genre:["협동","실시간"],mechanism:["협동","주사위","소통제한"],theme:["비행기","현대"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"dice"},
+{name:"레드7",players:[2,4],time:20,difficulty:1,weight:1.4,genre:["카드","파티"],mechanism:["카드","규칙변경"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"모나크",players:[2,4],time:45,difficulty:2,weight:1.8,genre:["전략","카드"],mechanism:["카드","드래프트"],theme:["중세","왕국"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"하이 소사이어티",players:[3,5],time:30,difficulty:1,weight:1.5,genre:["카드","경매"],mechanism:["경매","카드"],theme:["상류사회"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"코드네임 딥 언더커버",players:[4,8],time:15,difficulty:2,weight:1.6,genre:["파티","단어"],mechanism:["팀","단어"],theme:["성인","스파이"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"인사이더 마스터",players:[4,8],time:20,difficulty:2,weight:1.5,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","단어"],theme:["현대"],coop:false,luck:false,negotiation:true,bluff:true,famous:false,expansion:false,solo:false,component:"card"},
+{name:"퀘이크",players:[2,4],time:60,difficulty:3,weight:2.8,genre:["전략","주사위"],mechanism:["주사위","배치"],theme:["건설","지진"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"wooden"},
+{name:"폭스 인 더 포레스트",players:[2,2],time:30,difficulty:2,weight:2.0,genre:["카드","트릭테이킹"],mechanism:["트릭테이킹","카드"],theme:["판타지","숲"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"폭스 인 더 포레스트 듀엣",players:[2,2],time:30,difficulty:2,weight:2.0,genre:["협동","카드"],mechanism:["트릭테이킹","협동"],theme:["판타지","숲"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"러브레터 공주의 비밀",players:[2,4],time:15,difficulty:1,weight:1.1,genre:["파티","카드"],mechanism:["손패관리","추론"],theme:["왕궁","연애"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"아키텍트 오브 더 웨스트 킹덤",players:[1,5],time:90,difficulty:3,weight:2.9,genre:["전략","일꾼배치"],mechanism:["일꾼배치","자원관리"],theme:["중세","건축"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"어 유리 워",players:[2,2],time:45,difficulty:3,weight:2.8,genre:["전략","전쟁"],mechanism:["비대칭","카드","전투"],theme:["냉전","현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"러닝 위드 더 불즈",players:[2,4],time:30,difficulty:2,weight:1.7,genre:["파티","주사위"],mechanism:["주사위","밀거나서거나"],theme:["스페인","소"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"dice"},
+{name:"버드 바자",players:[2,4],time:45,difficulty:2,weight:2.0,genre:["전략","드래프팅"],mechanism:["드래프트","경매"],theme:["새","시장"],coop:false,luck:false,negotiation:true,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"인시던트",players:[2,6],time:60,difficulty:2,weight:2.0,genre:["추리","협동"],mechanism:["협동","카드"],theme:["범죄","현대"],coop:true,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"퍼스트 클래스",players:[2,4],time:60,difficulty:3,weight:2.7,genre:["전략","카드"],mechanism:["카드","네트워크"],theme:["기차","오리엔트"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"잃어버린 도시",players:[2,2],time:30,difficulty:2,weight:1.8,genre:["전략","카드"],mechanism:["카드","세트수집"],theme:["탐험","고고학"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"사마르칸트",players:[2,5],time:60,difficulty:2,weight:2.2,genre:["전략","교역"],mechanism:["카드","교역"],theme:["실크로드","무역"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"더 오레곤 트레일",players:[2,6],time:30,difficulty:2,weight:1.8,genre:["협동","모험"],mechanism:["협동","카드"],theme:["서부","개척"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"뱀과 사다리",players:[2,4],time:20,difficulty:1,weight:1.0,genre:["가족","어린이"],mechanism:["주사위","이동"],theme:["뱀","사다리"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"board"},
+{name:"에코",players:[1,4],time:45,difficulty:2,weight:2.1,genre:["전략","타일배치"],mechanism:["타일배치","세트수집"],theme:["자연","환경"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:true,component:"tile"},
+{name:"마야 제국",players:[2,4],time:60,difficulty:3,weight:2.8,genre:["전략","타일배치"],mechanism:["타일배치","지역"],theme:["마야","문명"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"언더워터 시티",players:[1,4],time:90,difficulty:4,weight:3.5,genre:["전략","일꾼배치"],mechanism:["일꾼배치","엔진빌딩","네트워크"],theme:["SF","수중도시"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"포인트 살라드",players:[2,6],time:30,difficulty:1,weight:1.5,genre:["전략","카드"],mechanism:["드래프트","세트수집"],theme:["채소","샐러드"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"어 게임 오브 쓰론즈",players:[3,6],time:180,difficulty:4,weight:3.6,genre:["전략","전쟁"],mechanism:["협상","지역장악","전투"],theme:["왕좌의게임","판타지"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"시즌스",players:[2,4],time:90,difficulty:3,weight:3.0,genre:["전략","덱빌딩"],mechanism:["덱빌딩","주사위","드래프트"],theme:["판타지","마법"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"다운 인 플레임스",players:[2,4],time:30,difficulty:2,weight:1.8,genre:["전략","카드"],mechanism:["카드","비행기"],theme:["2차세계대전","비행기"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"임페리얼 어썰트",players:[2,5],time:120,difficulty:4,weight:3.5,genre:["RPG","미니어처"],mechanism:["미니어처","덱빌딩","비대칭"],theme:["SF","스타워즈"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"miniature"},
+{name:"사이쓰",players:[1,5],time:115,difficulty:3,weight:3.4,genre:["전략","전쟁"],mechanism:["일꾼배치","비대칭","엔진빌딩"],theme:["디젤펑크","1920s"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"miniature"},
+{name:"코스믹 인카운터",players:[3,5],time:60,difficulty:2,weight:2.2,genre:["전략","SF"],mechanism:["협상","비대칭"],theme:["우주","SF","외계인"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"디텍티브",players:[1,5],time:120,difficulty:4,weight:3.0,genre:["추리","협동"],mechanism:["협동","조사","카드"],theme:["형사","현대"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"더 마인드",players:[2,4],time:15,difficulty:1,weight:1.1,genre:["협동","파티"],mechanism:["협동","카드","소통제한"],theme:["현대"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"보물섬",players:[3,5],time:45,difficulty:2,weight:2.0,genre:["파티","블러핑"],mechanism:["블러핑","이동"],theme:["해적","보물"],coop:false,luck:true,negotiation:false,bluff:true,famous:true,expansion:false,solo:false,component:"board"},
+{name:"아일 오브 스카이",players:[2,5],time:45,difficulty:2,weight:2.1,genre:["전략","타일배치"],mechanism:["타일배치","경매"],theme:["스코틀랜드","중세"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"엑스컴 보드게임",players:[1,4],time:90,difficulty:3,weight:3.0,genre:["협동","SF"],mechanism:["협동","주사위","앱"],theme:["SF","외계인"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"스타 워즈 반란군",players:[2,4],time:120,difficulty:3,weight:3.1,genre:["전략","비대칭"],mechanism:["비대칭","이동","전투"],theme:["SF","스타워즈"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"miniature"},
+{name:"네메시스",players:[1,5],time:180,difficulty:4,weight:3.8,genre:["협동","호러","SF"],mechanism:["협동","숨겨진역할","이동"],theme:["SF","외계인","호러"],coop:false,luck:true,negotiation:true,bluff:true,famous:true,expansion:true,solo:true,component:"miniature"},
+{name:"테케누",players:[2,4],time:45,difficulty:3,weight:2.7,genre:["전략","타일배치"],mechanism:["타일배치","자원관리"],theme:["이집트","신화"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"리버스",players:[2,6],time:20,difficulty:1,weight:1.1,genre:["파티","카드"],mechanism:["카드","규칙변경"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"맵 메이커",players:[1,4],time:45,difficulty:2,weight:2.0,genre:["타일배치","탐험"],mechanism:["타일배치","탐험"],theme:["지도","탐험"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:true,component:"tile"},
+{name:"크릴",players:[2,4],time:30,difficulty:2,weight:1.8,genre:["전략","카드"],mechanism:["카드","세트수집"],theme:["해양","어류"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"퀘스트 포 엘 도라도",players:[2,4],time:45,difficulty:2,weight:1.9,genre:["덱빌딩","이동"],mechanism:["덱빌딩","이동"],theme:["정글","황금"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"코럴",players:[2,4],time:45,difficulty:2,weight:2.1,genre:["타일배치","전략"],mechanism:["타일배치","지역"],theme:["바다","산호"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"사바나 파크",players:[1,4],time:45,difficulty:2,weight:2.0,genre:["타일배치","퍼즐"],mechanism:["타일배치","패턴"],theme:["동물","아프리카"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:true,component:"tile"},
+{name:"필드 오브 그린",players:[2,4],time:30,difficulty:1,weight:1.6,genre:["타일배치","가족"],mechanism:["타일배치","세트수집"],theme:["농장"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"키친 러시",players:[1,4],time:30,difficulty:2,weight:1.9,genre:["협동","실시간"],mechanism:["협동","실시간","주사위"],theme:["요리","레스토랑"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"제이드 시티",players:[2,5],time:60,difficulty:3,weight:2.8,genre:["전략","갱"],mechanism:["지역장악","협상"],theme:["조직폭력","현대"],coop:false,luck:false,negotiation:true,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"드래곤 파이어",players:[2,6],time:60,difficulty:3,weight:2.8,genre:["협동","덱빌딩"],mechanism:["협동","덱빌딩","카드"],theme:["판타지","D&D"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"럭키넘버스",players:[2,4],time:20,difficulty:1,weight:1.2,genre:["가족","타일배치"],mechanism:["타일배치","드래프트","숫자"],theme:["숫자","정원"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+// ── 2025 추가분 ──
+{name:"헤게모니",players:[2,4],time:180,difficulty:4,weight:4.3,genre:["전략","경제","비대칭"],mechanism:["비대칭","협상","카드","자원관리"],theme:["경제","정치","현대"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"버건디의 성",players:[1,4],time:90,difficulty:3,weight:3.0,genre:["전략","타일배치"],mechanism:["주사위","타일배치","수집"],theme:["중세","프랑스"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"tile"},
+{name:"아르낙의 잊혀진 유적",players:[1,4],time:90,difficulty:3,weight:2.8,genre:["전략","덱빌딩"],mechanism:["덱빌딩","일꾼배치","탐험"],theme:["고고학","탐험","정글"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"칸반 EV",players:[1,4],time:120,difficulty:4,weight:3.8,genre:["전략","일꾼배치"],mechanism:["일꾼배치","자원관리","카드"],theme:["자동차","공장","현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"황혼의 투쟁",players:[2,2],time:180,difficulty:5,weight:4.3,genre:["전략","전쟁","카드"],mechanism:["카드","비대칭","전쟁","지역"],theme:["냉전","역사","정치"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"버라지",players:[1,4],time:120,difficulty:4,weight:4.0,genre:["전략","일꾼배치"],mechanism:["일꾼배치","자원관리","엔진빌딩"],theme:["산업","댐","전기","에너지"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"클랜 오브 칼레도니아",players:[1,4],time:120,difficulty:4,weight:3.6,genre:["전략","경제"],mechanism:["비대칭","교역","네트워크"],theme:["스코틀랜드","농업","무역"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"오딘을 위하여",players:[1,4],time:120,difficulty:4,weight:4.0,genre:["전략","일꾼배치"],mechanism:["일꾼배치","타일배치","자원관리"],theme:["바이킹","북유럽신화"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"tile"},
+{name:"리스보아",players:[1,4],time:120,difficulty:5,weight:4.5,genre:["전략","경제"],mechanism:["카드","자원관리","네트워크"],theme:["포르투갈","역사","도시재건"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"카네기",players:[1,4],time:120,difficulty:4,weight:3.8,genre:["전략","경제"],mechanism:["일꾼배치","엔진빌딩","자원관리"],theme:["산업","역사","미국"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"촐킨",players:[2,4],time:90,difficulty:4,weight:3.6,genre:["전략","일꾼배치"],mechanism:["일꾼배치","기어","자원관리"],theme:["마야","고대문명"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"plastic"},
+{name:"반지 전쟁",players:[2,4],time:180,difficulty:4,weight:4.0,genre:["전략","전쟁"],mechanism:["카드","전투","비대칭"],theme:["반지의제왕","판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"위대한 로렌초",players:[2,4],time:90,difficulty:3,weight:3.3,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드","자원관리"],theme:["르네상스","이탈리아"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"스페이스 크루",players:[2,5],time:20,difficulty:2,weight:2.0,genre:["협동","트릭테이킹"],mechanism:["협동","트릭테이킹","카드"],theme:["우주","SF"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"카베르나",players:[1,7],time:120,difficulty:3,weight:3.6,genre:["전략","일꾼배치"],mechanism:["일꾼배치","자원관리","타일배치"],theme:["농장","드워프","동굴"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"혁신의 시대",players:[2,4],time:90,difficulty:4,weight:3.8,genre:["전략","엔진빌딩"],mechanism:["카드","엔진빌딩","자원관리"],theme:["문명","역사","기술"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"트라야누스",players:[2,4],time:90,difficulty:4,weight:3.5,genre:["전략","일꾼배치"],mechanism:["마작패","일꾼배치","자원관리"],theme:["로마","역사"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"스피크이지",players:[2,5],time:60,difficulty:2,weight:2.3,genre:["전략","카드"],mechanism:["카드","지역장악","협상"],theme:["1920s","금주법","범죄"],coop:false,luck:true,negotiation:true,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"백로성",players:[2,4],time:90,difficulty:3,weight:3.0,genre:["전략","타일배치"],mechanism:["타일배치","일꾼배치","카드"],theme:["일본","성","중세"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"여명의 제국",players:[2,6],time:120,difficulty:3,weight:3.2,genre:["전략","4X"],mechanism:["비대칭","전투","지역장악"],theme:["우주","SF"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"plastic"},
+{name:"듄",players:[2,6],time:180,difficulty:4,weight:3.8,genre:["전략","비대칭"],mechanism:["비대칭","협상","지역장악"],theme:["SF","듄","사막"],coop:false,luck:true,negotiation:true,bluff:true,famous:true,expansion:true,solo:false,component:"card"},
+{name:"오를레앙",players:[2,4],time:90,difficulty:3,weight:3.1,genre:["전략","덱빌딩"],mechanism:["덱빌딩","가방빌딩","이동"],theme:["중세","프랑스"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"벚꽃이 내리는 시대에 결투를",players:[2,5],time:45,difficulty:2,weight:2.2,genre:["전략","카드"],mechanism:["카드","이동","전투"],theme:["일본","사무라이","벚꽃"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"트릭케리언",players:[2,6],time:75,difficulty:3,weight:2.7,genre:["전략","트릭테이킹"],mechanism:["트릭테이킹","카드","협상"],theme:["판타지","외계인"],coop:false,luck:true,negotiation:true,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"뉴클리엄",players:[1,4],time:120,difficulty:4,weight:3.9,genre:["전략","엔진빌딩"],mechanism:["카드","엔진빌딩","타일배치"],theme:["원자력","에너지","현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"에이지 오브 스팀",players:[2,6],time:120,difficulty:4,weight:3.8,genre:["전략","경제"],mechanism:["경매","네트워크","자원관리"],theme:["기차","산업혁명"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"hex"},
+{name:"알케미스트",players:[2,4],time:120,difficulty:3,weight:3.2,genre:["전략","추론","추리"],mechanism:["추론","경매","카드"],theme:["연금술","판타지"],coop:false,luck:false,negotiation:false,bluff:true,famous:true,expansion:true,solo:false,component:"card"},
+{name:"마르코 폴로",players:[2,4],time:90,difficulty:3,weight:3.2,genre:["전략","일꾼배치"],mechanism:["일꾼배치","비대칭","주사위"],theme:["탐험","실크로드","중세"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"에이언즈 엔드",players:[1,4],time:60,difficulty:3,weight:2.8,genre:["협동","덱빌딩"],mechanism:["협동","덱빌딩","카드"],theme:["판타지","마법사"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"티츄",players:[4,4],time:60,difficulty:2,weight:2.0,genre:["카드","트릭테이킹"],mechanism:["트릭테이킹","팀","카드"],theme:["현대","카드"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"요코하마",players:[2,4],time:90,difficulty:3,weight:3.5,genre:["전략","이동"],mechanism:["이동","자원관리","네트워크"],theme:["일본","무역","메이지"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"시계탑에 흐른 피",players:[1,4],time:90,difficulty:3,weight:2.8,genre:["협동","호러"],mechanism:["협동","비대칭","카드"],theme:["호러","고딕","시계탑"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"케일러스",players:[2,5],time:90,difficulty:4,weight:3.7,genre:["전략","일꾼배치"],mechanism:["일꾼배치","자원관리","건설"],theme:["중세","성","프랑스"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"다윈의 여정",players:[1,4],time:90,difficulty:4,weight:3.7,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드","수집"],theme:["탐험","진화","자연"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"이클립스",players:[2,6],time:180,difficulty:4,weight:3.7,genre:["전략","4X"],mechanism:["비대칭","전투","지역장악","경제"],theme:["우주","SF"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"plastic"},
+{name:"행성 X를 찾아서",players:[1,4],time:60,difficulty:2,weight:2.0,genre:["추론","퍼즐","추리"],mechanism:["추론","정보"],theme:["우주","천문학"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"엘드리치 호러",players:[1,8],time:180,difficulty:3,weight:3.2,genre:["협동","호러"],mechanism:["협동","카드","주사위","이동"],theme:["크툴루","1920s","호러"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"투 매니 본즈",players:[1,4],time:120,difficulty:4,weight:3.8,genre:["협동","RPG"],mechanism:["협동","주사위","덱빌딩"],theme:["판타지","뼈","괴수"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"dice"},
+{name:"세티",players:[1,4],time:60,difficulty:2,weight:2.5,genre:["전략","탐험"],mechanism:["주사위","타일배치","수집"],theme:["우주","외계인","SF"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"tile"},
+{name:"갤러틱 크루즈",players:[2,4],time:45,difficulty:2,weight:2.0,genre:["전략","카드"],mechanism:["카드","수집","이동"],theme:["우주","SF","크루즈"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"웬디 어른이 되렴",players:[2,4],time:60,difficulty:2,weight:2.2,genre:["협동","RPG"],mechanism:["협동","카드","어드벤처"],theme:["판타지","동화","피터팬"],coop:true,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"엔데버 에이지 오브 세일",players:[2,5],time:90,difficulty:3,weight:3.0,genre:["전략","탐험"],mechanism:["엔진빌딩","지역장악","카드"],theme:["탐험","역사","항해"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+// ── 이미지 추가분 ──
+{name:"비티컬처 에센셜 에디션",players:[1,6],time:90,difficulty:3,weight:2.9,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드","자원관리"],theme:["와인","농장","이탈리아","포도원"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"왕좌의 게임",players:[3,6],time:180,difficulty:4,weight:3.7,genre:["전략","전쟁","비대칭"],mechanism:["비대칭","협상","지역장악"],theme:["판타지","왕좌의게임","정치"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:true,solo:false,component:"plastic"},
+{name:"시볼루션",players:[2,4],time:45,difficulty:2,weight:2.0,genre:["전략","카드"],mechanism:["주사위","카드","덱빌딩"],theme:["문명","역사"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"모던아트",players:[3,5],time:45,difficulty:2,weight:2.1,genre:["경제","경매"],mechanism:["경매","교역"],theme:["예술","현대"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"크로키놀",players:[2,4],time:30,difficulty:1,weight:1.3,genre:["가족","기술"],mechanism:["플리킹","기술"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"워 체스트",players:[2,4],time:30,difficulty:2,weight:2.2,genre:["전략","추상"],mechanism:["경매","이동","지역장악"],theme:["전쟁","추상"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"전지적 추리 시점",players:[2,6],time:60,difficulty:2,weight:2.0,genre:["추리","파티"],mechanism:["추론","협동","카드"],theme:["범죄","탐정","현대"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"크립티드",players:[3,5],time:50,difficulty:2,weight:2.2,genre:["추리","추상"],mechanism:["추론","정보","이동"],theme:["미스터리","괴물"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"다섯 부족",players:[2,4],time:60,difficulty:2,weight:2.8,genre:["전략","이동"],mechanism:["이동","세트수집","경매"],theme:["중동","아라비아"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"태그 팀",players:[2,4],time:30,difficulty:2,weight:1.8,genre:["전략","카드"],mechanism:["카드","동시행동"],theme:["격투","스포츠"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"광기의 저택 2판",players:[1,5],time:120,difficulty:3,weight:2.8,genre:["협동","호러"],mechanism:["협동","이동","앱"],theme:["크툴루","호러","저택"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"miniature"},
+{name:"태양신 라",players:[2,5],time:60,difficulty:2,weight:2.7,genre:["경제","경매"],mechanism:["경매","세트수집"],theme:["이집트","고대문명"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"아나크로니",players:[1,4],time:90,difficulty:4,weight:3.7,genre:["전략","일꾼배치"],mechanism:["일꾼배치","자원관리","시간여행"],theme:["SF","포스트아포칼립스","시간여행"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"plastic"},
+{name:"마라카이보",players:[1,4],time:120,difficulty:4,weight:3.8,genre:["전략","이동"],mechanism:["이동","카드","엔진빌딩"],theme:["카리브해","해적","식민지"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"트루아",players:[1,4],time:90,difficulty:3,weight:3.4,genre:["전략","주사위"],mechanism:["주사위","일꾼배치","카드"],theme:["중세","대성당"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"마블 챔피언스",players:[1,4],time:60,difficulty:3,weight:3.0,genre:["협동","덱빌딩"],mechanism:["협동","덱빌딩","카드"],theme:["마블","슈퍼히어로"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"하트 오브 크라운",players:[2,4],time:60,difficulty:2,weight:2.3,genre:["덱빌딩","전략"],mechanism:["덱빌딩","카드"],theme:["판타지","공주","일본"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"하모니즈",players:[1,4],time:30,difficulty:1,weight:1.7,genre:["타일배치","퍼즐"],mechanism:["타일배치","패턴","드래프트"],theme:["자연","동물","조화"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"tile"},
+{name:"원드러스 크리처",players:[1,4],time:40,difficulty:2,weight:1.9,genre:["타일배치","수집"],mechanism:["타일배치","세트수집"],theme:["자연","동물","판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:true,component:"tile"},
+{name:"블랙 프라이데이",players:[2,5],time:45,difficulty:3,weight:2.8,genre:["경제","카드"],mechanism:["주식","카드","자원관리"],theme:["경제","주식","현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"티칼",players:[2,4],time:90,difficulty:3,weight:2.8,genre:["전략","탐험"],mechanism:["이동","경매","탐험"],theme:["마야","고고학","정글"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"남티그리스의 학자",players:[1,4],time:60,difficulty:3,weight:3.0,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드","수집"],theme:["중세","이슬람","학문"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"네비가도르",players:[2,5],time:90,difficulty:3,weight:3.4,genre:["전략","경제"],mechanism:["이동","교역","엔진빌딩"],theme:["포르투갈","탐험","항해"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"1862: 이스턴 카운티에 불어온 철도 열풍",players:[2,7],time:180,difficulty:4,weight:4.1,genre:["전략","경제"],mechanism:["주식","네트워크","경제"],theme:["기차","산업혁명","영국"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"네이션스",players:[1,5],time:120,difficulty:3,weight:3.4,genre:["전략","문명"],mechanism:["카드드래프트","자원관리","엔진빌딩"],theme:["문명","역사"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"클랭크 카타콤",players:[2,4],time:90,difficulty:3,weight:2.6,genre:["덱빌딩","RPG"],mechanism:["덱빌딩","이동","타일배치"],theme:["판타지","도둑","던전"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"보이드폴",players:[1,4],time:90,difficulty:4,weight:3.8,genre:["전략","SF"],mechanism:["비대칭","카드","지역장악"],theme:["우주","SF","외계인"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"패스 오브 글로리",players:[2,2],time:180,difficulty:4,weight:4.0,genre:["전쟁","전략"],mechanism:["카드","전투","지역장악"],theme:["1차세계대전","역사"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"hex"},
+{name:"킵 더 히어로즈 아웃",players:[1,4],time:45,difficulty:2,weight:2.0,genre:["협동","타워디펜스"],mechanism:["협동","카드","타일배치"],theme:["판타지","성","방어"],coop:true,luck:true,negotiation:false,bluff:false,famous:false,expansion:true,solo:true,component:"card"},
+{name:"테인티드 그레일",players:[1,4],time:120,difficulty:3,weight:3.0,genre:["협동","RPG","레거시"],mechanism:["협동","카드","어드벤처"],theme:["아서왕","판타지","다크판타지"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"miniature"},
+{name:"기도하고 일하라",players:[1,4],time:120,difficulty:4,weight:3.6,genre:["전략","일꾼배치"],mechanism:["일꾼배치","자원관리","타일배치"],theme:["중세","수도원","농업"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"디스 워 오브 마인",players:[1,6],time:120,difficulty:3,weight:2.9,genre:["협동","생존"],mechanism:["협동","카드","자원관리"],theme:["전쟁","생존","현대"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"크베들린부르크의 돌팔이 약장수",players:[2,4],time:45,difficulty:2,weight:1.9,genre:["전략","가방빌딩"],mechanism:["가방빌딩","밀거나서거나"],theme:["중세","마법","약장수"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"tile"},
+{name:"슬레이 더 스파이어",players:[1,4],time:90,difficulty:3,weight:2.8,genre:["협동","덱빌딩"],mechanism:["협동","덱빌딩","던전"],theme:["판타지","로그라이크","슬레이더스파이어"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"리바이브",players:[1,4],time:90,difficulty:3,weight:3.2,genre:["전략","문명"],mechanism:["카드","덱빌딩","비대칭"],theme:["포스트아포칼립스","자연","문명재건"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"인쉬",players:[2,2],time:30,difficulty:3,weight:2.6,genre:["추상","전략"],mechanism:["격자","이동"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"원더랜드 워",players:[2,4],time:75,difficulty:3,weight:3.0,genre:["전략","지역장악"],mechanism:["덱빌딩","지역장악","전투"],theme:["이상한나라의앨리스","판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"miniature"},
+{name:"카르디아",players:[2,2],time:20,difficulty:2,weight:2.0,genre:["추상","전략"],mechanism:["카드","격자","이동"],theme:["판타지","카드"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"디크립토",players:[3,8],time:30,difficulty:2,weight:1.8,genre:["파티","단어"],mechanism:["팀","단어","추론"],theme:["스파이","현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"갱스터",players:[3,6],time:45,difficulty:2,weight:2.1,genre:["전략","트릭테이킹"],mechanism:["트릭테이킹","베팅","블러핑"],theme:["범죄","마피아","카드"],coop:false,luck:true,negotiation:false,bluff:true,famous:false,expansion:false,solo:false,component:"card"},
+{name:"칸반 오토모티브 레볼루션",players:[2,4],time:120,difficulty:4,weight:3.8,genre:["전략","일꾼배치"],mechanism:["일꾼배치","자원관리","카드"],theme:["자동차","공장","현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"데드 오브 윈터",players:[2,5],time:90,difficulty:3,weight:2.9,genre:["협동","숨겨진역할"],mechanism:["협동","숨겨진역할","카드"],theme:["좀비","생존","현대"],coop:false,luck:true,negotiation:true,bluff:true,famous:true,expansion:true,solo:false,component:"card"},
+{name:"히트 질주의 열기",players:[1,6],time:60,difficulty:2,weight:2.4,genre:["전략","레이싱"],mechanism:["카드","핸드관리","이동"],theme:["자동차","레이싱","스포츠"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"스카우트",players:[2,5],time:15,difficulty:1,weight:1.4,genre:["카드","파티"],mechanism:["카드","세트수집"],theme:["서커스","현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"슬리핑 갓즈",players:[1,4],time:60,difficulty:2,weight:2.5,genre:["협동","RPG","레거시"],mechanism:["협동","카드","어드벤처"],theme:["판타지","항해","신화"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"태양 너머로",players:[2,4],time:90,difficulty:4,weight:3.8,genre:["전략","SF"],mechanism:["덱빌딩","타일배치","자원관리"],theme:["우주","SF","식민지"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"캐슬 콤보",players:[1,4],time:20,difficulty:1,weight:1.6,genre:["전략","카드"],mechanism:["카드드래프트","엔진빌딩"],theme:["중세","성","판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:true,component:"card"},
+{name:"고아",players:[2,4],time:75,difficulty:3,weight:3.3,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드","타일배치"],theme:["인도","무역","탐험"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"tile"},
+{name:"라 그랑하",players:[1,4],time:100,difficulty:3,weight:3.4,genre:["전략","일꾼배치"],mechanism:["카드","자원관리","타일배치"],theme:["농장","지중해","스페인"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"엘더베일의 거처",players:[1,5],time:90,difficulty:4,weight:3.6,genre:["RPG","덱빌딩"],mechanism:["덱빌딩","던전","비대칭"],theme:["판타지","던전","드래곤"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"miniature"},
+{name:"광기의 저택 1판",players:[2,5],time:150,difficulty:3,weight:3.1,genre:["협동","호러"],mechanism:["협동","이동","추론"],theme:["크툴루","호러","저택"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"miniature"},
+{name:"1830: 철도 회사와 강도남작",players:[2,7],time:180,difficulty:5,weight:4.3,genre:["전략","경제"],mechanism:["주식","네트워크","경제"],theme:["기차","산업혁명","미국"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"서버비아",players:[1,4],time:90,difficulty:2,weight:2.5,genre:["타일배치","전략"],mechanism:["타일배치","엔진빌딩"],theme:["도시건설","현대","교외"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"tile"},
+{name:"키플라워",players:[2,8],time:90,difficulty:3,weight:2.9,genre:["전략","일꾼배치"],mechanism:["일꾼배치","경매","타일배치"],theme:["영국","꽃","마을"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"tile"},
+{name:"패스파인더 어드벤처 카드게임",players:[1,4],time:90,difficulty:3,weight:2.8,genre:["협동","RPG","덱빌딩"],mechanism:["협동","덱빌딩","던전"],theme:["판타지","RPG"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"몸바사",players:[2,4],time:90,difficulty:4,weight:3.8,genre:["전략","경제"],mechanism:["카드","경매","엔진빌딩"],theme:["아프리카","무역","식민지"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"천국과 맥주",players:[2,4],time:90,difficulty:3,weight:3.3,genre:["전략","일꾼배치"],mechanism:["일꾼배치","주사위","자원관리"],theme:["중세","양조","수도원"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"전국: 첫 번째 제국",players:[2,4],time:90,difficulty:3,weight:3.0,genre:["전략","문명"],mechanism:["카드","타일배치","지역장악"],theme:["중국","역사","고대"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"티그리스 앤 유프라테스",players:[2,4],time:90,difficulty:3,weight:3.4,genre:["전략","타일배치"],mechanism:["타일배치","지역장악","세트수집"],theme:["고대문명","메소포타미아"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"스탁파일",players:[2,5],time:45,difficulty:2,weight:2.3,genre:["경제","카드"],mechanism:["경매","주식","블러핑"],theme:["주식","경제","현대"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"언락 에스케이프 어드벤처",players:[2,6],time:60,difficulty:2,weight:2.3,genre:["탈출방","협동"],mechanism:["협동","퍼즐","카드","앱"],theme:["탈출","모험"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"한자 토이토니카",players:[2,5],time:60,difficulty:3,weight:2.9,genre:["전략","네트워크"],mechanism:["네트워크","지역장악","이동"],theme:["중세","무역","독일"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"테러스케이프",players:[2,4],time:90,difficulty:3,weight:3.0,genre:["전략","비대칭"],mechanism:["비대칭","이동","전투"],theme:["호러","도시","현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"miniature"},
+{name:"스위트 랜드",players:[1,4],time:30,difficulty:1,weight:1.6,genre:["타일배치","가족"],mechanism:["타일배치","네트워크"],theme:["판타지","사탕","달콤함"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:true,component:"tile"},
+{name:"디셉션: 홍콩 살인사건",players:[4,8],time:20,difficulty:1,weight:1.6,genre:["파티","추리"],mechanism:["숨겨진역할","추론","블러핑"],theme:["범죄","홍콩","탐정"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:true,solo:false,component:"card"},
+{name:"브룸 서비스",players:[2,5],time:45,difficulty:2,weight:1.8,genre:["전략","파티"],mechanism:["역할선택","블러핑","이동"],theme:["판타지","마녀","빗자루"],coop:false,luck:false,negotiation:false,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"마리아",players:[2,3],time:180,difficulty:4,weight:4.0,genre:["전쟁","전략"],mechanism:["카드","전투","비대칭"],theme:["오스트리아왕위계승전쟁","역사"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"업세션",players:[1,4],time:90,difficulty:3,weight:3.1,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드","덱빌딩"],theme:["빅토리아","영국","상류사회"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"스플렌더 대결",players:[2,2],time:30,difficulty:2,weight:1.9,genre:["전략","추상"],mechanism:["수집","엔진빌딩"],theme:["르네상스","보석"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+// ── 이미지 2차 추가분 ──
+{name:"멘 네페르",players:[2,4],time:60,difficulty:2,weight:2.2,genre:["전략","타일배치"],mechanism:["타일배치","경매","이동"],theme:["이집트","고대문명"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"카탄의 개척자",players:[3,4],time:90,difficulty:2,weight:2.3,genre:["전략","개척"],mechanism:["자원관리","교역","주사위"],theme:["중세","섬"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:true,solo:false,component:"hex"},
+{name:"세키가하라",players:[2,2],time:180,difficulty:4,weight:3.8,genre:["전쟁","전략"],mechanism:["카드","전투","비대칭"],theme:["일본","사무라이","전국시대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"어콰이어",players:[2,6],time:90,difficulty:2,weight:2.5,genre:["경제","전략"],mechanism:["타일배치","주식","합병"],theme:["경제","현대","호텔"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"베일 오브 이터니티",players:[2,4],time:45,difficulty:2,weight:2.0,genre:["전략","카드"],mechanism:["카드드래프트","수집"],theme:["판타지","마법"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"카멜롯의 그림자",players:[3,7],time:75,difficulty:3,weight:2.6,genre:["협동","숨겨진역할"],mechanism:["협동","숨겨진역할","카드"],theme:["아서왕","중세","기사"],coop:false,luck:true,negotiation:true,bluff:true,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"항로개척자",players:[2,4],time:60,difficulty:3,weight:2.8,genre:["전략","탐험"],mechanism:["타일배치","이동","자원관리"],theme:["항해","탐험","중세"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"tile"},
+{name:"아를의 평원",players:[1,2],time:75,difficulty:3,weight:3.1,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드","자원관리"],theme:["중세","농업","프랑스"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"시크릿 히틀러",players:[5,10],time:30,difficulty:1,weight:1.7,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","투표","블러핑"],theme:["역사","정치","나치"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"티펜탈의 선술집",players:[2,4],time:60,difficulty:2,weight:2.4,genre:["전략","덱빌딩"],mechanism:["덱빌딩","주사위","카드"],theme:["중세","선술집","판타지"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"블러드 레이지",players:[2,4],time:60,difficulty:3,weight:2.9,genre:["전략","전쟁"],mechanism:["카드드래프트","지역장악","전투"],theme:["바이킹","북유럽신화","전쟁"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"miniature"},
+{name:"서스펙트 게임: 클로즈드 서클 미스터리",players:[2,6],time:45,difficulty:2,weight:1.8,genre:["추리","파티"],mechanism:["추론","카드","협동"],theme:["범죄","탐정","미스터리"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"윙스팬 아시아",players:[1,6],time:60,difficulty:2,weight:2.5,genre:["전략","엔진빌딩"],mechanism:["엔진빌딩","주사위","카드"],theme:["자연","조류","아시아"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"롱 샷",players:[3,8],time:45,difficulty:1,weight:1.6,genre:["가족","베팅"],mechanism:["베팅","주사위","이동"],theme:["경마","도박"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"트래지디 루퍼",players:[2,4],time:60,difficulty:3,weight:2.9,genre:["협동","추리"],mechanism:["협동","추론","비대칭"],theme:["시간여행","SF","일본","루프"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"탑텐",players:[4,9],time:20,difficulty:1,weight:1.1,genre:["파티","협동"],mechanism:["협동","추론","단어"],theme:["현대","파티"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"피드 더 크라켄",players:[5,11],time:60,difficulty:2,weight:1.9,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","투표","협상"],theme:["해적","바다","크라켄"],coop:false,luck:false,negotiation:true,bluff:true,famous:false,expansion:false,solo:false,component:"card"},
+{name:"일곱번째 대륙",players:[1,4],time:60,difficulty:2,weight:2.5,genre:["협동","탐험","레거시"],mechanism:["협동","카드","탐험"],theme:["탐험","모험","야생"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"배틀 라인",players:[2,2],time:20,difficulty:2,weight:1.9,genre:["전략","카드"],mechanism:["카드","세트수집"],theme:["전쟁","고대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"더 루프",players:[2,4],time:60,difficulty:3,weight:2.8,genre:["협동","SF"],mechanism:["협동","카드","시간여행"],theme:["SF","시간여행","루프"],coop:true,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"코임브라",players:[2,4],time:90,difficulty:3,weight:3.0,genre:["전략","주사위"],mechanism:["주사위","일꾼배치","카드"],theme:["포르투갈","역사","르네상스"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"석기시대",players:[2,4],time:60,difficulty:2,weight:2.3,genre:["전략","일꾼배치"],mechanism:["일꾼배치","주사위","자원관리"],theme:["선사시대","원시인"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"서쪽 왕국의 성기사",players:[1,4],time:90,difficulty:3,weight:3.1,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드","수집"],theme:["중세","기사","왕국"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"wooden"},
+{name:"웰컴 투 더 문",players:[1,6],time:25,difficulty:1,weight:1.6,genre:["전략","퍼즐"],mechanism:["카드","체크리스트","동시행동"],theme:["우주","달","SF"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"커맨드 앤 컬러스 앤션츠",players:[2,2],time:60,difficulty:2,weight:2.5,genre:["전쟁","전략"],mechanism:["카드","전투","이동"],theme:["고대","전쟁","로마"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"센추리 스파이스 로드: 골렘 에디션",players:[2,5],time:45,difficulty:2,weight:1.8,genre:["전략","교역"],mechanism:["카드","자원관리","교역"],theme:["향신료","무역","골렘"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"젝스님트",players:[2,10],time:45,difficulty:1,weight:1.2,genre:["파티","카드"],mechanism:["카드","동시행동"],theme:["현대","소"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"물타의 관문",players:[2,4],time:60,difficulty:2,weight:2.0,genre:["RPG","협동"],mechanism:["협동","카드","이동"],theme:["판타지","RPG"],coop:true,luck:true,negotiation:false,bluff:false,famous:false,expansion:true,solo:false,component:"card"},
+{name:"글래스 로드",players:[1,4],time:60,difficulty:3,weight:2.9,genre:["전략","자원관리"],mechanism:["동시행동","카드","자원관리"],theme:["중세","유리","독일"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"tile"},
+{name:"액시스 앤 얼라이즈 1942",players:[2,5],time:180,difficulty:3,weight:3.2,genre:["전쟁","전략"],mechanism:["주사위","지역장악","전투"],theme:["2차세계대전","역사"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"plastic"},
+{name:"위저드 익스트림",players:[3,6],time:45,difficulty:2,weight:1.9,genre:["카드","트릭테이킹"],mechanism:["트릭테이킹","베팅","카드"],theme:["판타지","마법사"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"마닐라",players:[3,5],time:60,difficulty:2,weight:2.1,genre:["경제","베팅"],mechanism:["베팅","주사위","이동"],theme:["항구","무역","아시아"],coop:false,luck:true,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"판데믹 이베리아",players:[2,4],time:60,difficulty:3,weight:2.7,genre:["협동","전략"],mechanism:["협동","이동","카드"],theme:["현대","질병","스페인"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"보라 보라",players:[2,4],time:75,difficulty:3,weight:3.0,genre:["전략","주사위"],mechanism:["주사위","일꾼배치","카드"],theme:["남태평양","섬"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"위대한 달무티",players:[4,8],time:30,difficulty:1,weight:1.1,genre:["파티","카드"],mechanism:["카드","계층"],theme:["중세","귀족"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"니폰",players:[2,4],time:90,difficulty:4,weight:3.5,genre:["전략","일꾼배치"],mechanism:["일꾼배치","자원관리","엔진빌딩"],theme:["일본","산업","메이지"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"카를로스 마그너스",players:[2,4],time:60,difficulty:2,weight:2.3,genre:["전략","타일배치"],mechanism:["타일배치","경매","지역장악"],theme:["중세","유럽"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"타르기",players:[2,2],time:60,difficulty:2,weight:2.4,genre:["전략","카드"],mechanism:["카드","이동","지역장악"],theme:["사막","사하라"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"플립 7",players:[2,8],time:20,difficulty:1,weight:1.2,genre:["파티","카드"],mechanism:["카드","밀거나서거나"],theme:["현대","숫자"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"크툴루를 건드리지 마라",players:[4,8],time:20,difficulty:1,weight:1.4,genre:["파티","숨겨진역할"],mechanism:["숨겨진역할","투표"],theme:["크툴루","파티"],coop:false,luck:false,negotiation:true,bluff:true,famous:true,expansion:false,solo:false,component:"card"},
+{name:"노트르담",players:[2,5],time:75,difficulty:2,weight:2.6,genre:["전략","이동"],mechanism:["이동","카드드래프트","자원관리"],theme:["중세","파리"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"랭카스터",players:[2,5],time:60,difficulty:3,weight:2.7,genre:["전략","일꾼배치"],mechanism:["일꾼배치","투표","전투"],theme:["중세","영국","장미전쟁"],coop:false,luck:false,negotiation:true,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"프로스트헤이븐",players:[1,4],time:150,difficulty:4,weight:4.0,genre:["협동","RPG","레거시"],mechanism:["협동","카드","던전","캠페인"],theme:["판타지","겨울","모험"],coop:true,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"miniature"},
+{name:"위너스 서클",players:[3,6],time:60,difficulty:2,weight:2.1,genre:["경마","베팅"],mechanism:["베팅","주사위","이동"],theme:["경마","도박"],coop:false,luck:true,negotiation:true,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"튜링 머신",players:[1,4],time:60,difficulty:2,weight:2.2,genre:["추리","퍼즐"],mechanism:["추론","정보","퍼즐"],theme:["현대","컴퓨터","논리"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"셰익스피어",players:[2,4],time:60,difficulty:3,weight:2.9,genre:["전략","일꾼배치"],mechanism:["일꾼배치","카드","자원관리"],theme:["르네상스","연극","영국"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"wooden"},
+{name:"레전더리 인카운터: 에일리언 덱빌딩 게임",players:[1,5],time:60,difficulty:3,weight:2.7,genre:["협동","덱빌딩"],mechanism:["협동","덱빌딩","카드"],theme:["SF","에일리언","영화"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"티켓 투 라이드: 노르딕",players:[2,3],time:60,difficulty:1,weight:1.9,genre:["전략","노선"],mechanism:["세트수집","루트빌딩"],theme:["기차","북유럽","여행"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"원 덱 던전",players:[1,2],time:45,difficulty:2,weight:2.0,genre:["협동","RPG"],mechanism:["협동","주사위","덱빌딩"],theme:["판타지","던전","RPG"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"뉴턴",players:[2,4],time:60,difficulty:3,weight:3.0,genre:["전략","이동"],mechanism:["카드","이동","자원관리"],theme:["르네상스","과학","역사"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"기즈모",players:[2,4],time:45,difficulty:2,weight:2.0,genre:["전략","엔진빌딩"],mechanism:["엔진빌딩","수집","드래프트"],theme:["SF","기계","에너지"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+// ── 추가 인기작 ──
+{name:"붉은 대성당",players:[1,4],time:30,difficulty:2,weight:2.3,genre:["전략","타일배치"],mechanism:["타일배치","자원관리"],theme:["중세","성당"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"tile"},
+{name:"어스",players:[1,5],time:90,difficulty:3,weight:2.9,genre:["전략","엔진빌딩"],mechanism:["엔진빌딩","카드","동시행동"],theme:["자연","생태"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"듄 임페리움",players:[1,4],time:120,difficulty:3,weight:3,genre:["전략","덱빌딩"],mechanism:["일꾼배치","덱빌딩"],theme:["SF","사막"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"언더그로브",players:[2,4],time:45,difficulty:2,weight:2,genre:["전략","엔진빌딩"],mechanism:["카드","엔진빌딩"],theme:["자연","숲","버섯"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"스카이조",players:[2,8],time:15,difficulty:1,weight:1.1,genre:["카드","파티"],mechanism:["카드","밀거나서거나"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"시 솔트 앤 페이퍼",players:[1,4],time:30,difficulty:1,weight:1.4,genre:["카드","가족"],mechanism:["세트수집","카드"],theme:["바다","자연"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"웜스팬",players:[1,5],time:75,difficulty:2,weight:2.5,genre:["전략","엔진빌딩"],mechanism:["엔진빌딩","카드"],theme:["자연","벌레"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"태양 아래에서",players:[2,4],time:75,difficulty:3,weight:2.9,genre:["전략","엔진빌딩"],mechanism:["엔진빌딩","자원관리"],theme:["이집트","고대문명"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"언더워터 시티즈",players:[1,4],time:150,difficulty:4,weight:3.6,genre:["전략","엔진빌딩"],mechanism:["일꾼배치","카드","엔진빌딩"],theme:["바다","도시건설"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:true,component:"card"},
+{name:"헤드 밴드",players:[2,6],time:20,difficulty:1,weight:1,genre:["파티","추리"],mechanism:["추측","질문"],theme:["현대"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"컬러 오브 파리",players:[2,4],time:60,difficulty:2,weight:2.3,genre:["전략","일꾼배치"],mechanism:["일꾼배치","세트수집"],theme:["예술","프랑스"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"wooden"},
+{name:"라스 베가스",players:[2,5],time:30,difficulty:1,weight:1.2,genre:["가족","파티"],mechanism:["주사위"],theme:["카지노","도박"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"dice"},
+{name:"라스 베가스 로얄",players:[2,5],time:30,difficulty:1,weight:1.4,genre:["가족","파티"],mechanism:["주사위"],theme:["카지노","도박"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"dice"},
+{name:"쿼츠",players:[3,5],time:45,difficulty:2,weight:1.5,genre:["파티","블러핑"],mechanism:["밀거나서거나","블러핑"],theme:["광산","보석"],coop:false,luck:true,negotiation:false,bluff:true,famous:true,expansion:false,solo:false,component:"dice"},
+{name:"캡스톤 게임즈",players:[2,4],time:45,difficulty:2,weight:2,genre:["전략","추상"],mechanism:["배치","이동"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"wooden"},
+{name:"메나라",players:[1,4],time:45,difficulty:2,weight:1.8,genre:["협동","건축"],mechanism:["협동","건설"],theme:["사원","건축"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"wooden"},
+{name:"칼라 에잇",players:[2,5],time:15,difficulty:1,weight:1.2,genre:["카드","가족"],mechanism:["카드","색상"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"라마",players:[2,6],time:15,difficulty:1,weight:1.1,genre:["카드","가족"],mechanism:["카드","밀거나서거나"],theme:["동물"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"인생게임",players:[2,6],time:60,difficulty:1,weight:1,genre:["가족","클래식"],mechanism:["주사위","이동"],theme:["인생","현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"board"},
+{name:"빙고",players:[2,10],time:10,difficulty:1,weight:1,genre:["가족","클래식"],mechanism:["추첨"],theme:["추상"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"board"},
+{name:"윷놀이",players:[2,4],time:30,difficulty:1,weight:1,genre:["전통","가족"],mechanism:["주사위","이동"],theme:["전통","한국"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"화투",players:[2,3],time:30,difficulty:2,weight:1.5,genre:["전통","카드"],mechanism:["카드","수집"],theme:["전통","한국","꽃"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"라온",players:[2,4],time:30,difficulty:2,weight:1.8,genre:["전략","카드"],mechanism:["카드","이동"],theme:["한국","전통"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"해적루비",players:[2,4],time:30,difficulty:1,weight:1.2,genre:["가족","어린이"],mechanism:["반응","플리킹"],theme:["해적"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"plastic"},
+{name:"라비린스",players:[2,4],time:30,difficulty:1,weight:1.2,genre:["가족","타일배치"],mechanism:["타일배치","이동"],theme:["미로","판타지"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"스플렌더 듀얼",players:[2,2],time:30,difficulty:2,weight:2.2,genre:["전략","엔진빌딩"],mechanism:["엔진빌딩","수집"],theme:["르네상스","보석"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"chip"},
+{name:"7 원더스 대결",players:[2,2],time:30,difficulty:2,weight:2.5,genre:["전략","드래프팅"],mechanism:["카드드래프트","수집"],theme:["고대문명"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"7 원더스 건축가",players:[2,7],time:25,difficulty:1,weight:1.4,genre:["가족","드래프팅"],mechanism:["카드드래프트"],theme:["고대문명"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"랭크",players:[2,6],time:20,difficulty:1,weight:1.3,genre:["카드","파티"],mechanism:["카드","순서"],theme:["현대"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"나인 타일",players:[2,4],time:15,difficulty:1,weight:1,genre:["퍼즐","반사신경"],mechanism:["퍼즐","실시간"],theme:["추상"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"스시 고",players:[2,5],time:15,difficulty:1,weight:1.2,genre:["카드","드래프팅"],mechanism:["카드드래프트","세트수집"],theme:["음식","일본"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"card"},
+{name:"스시 고 파티",players:[2,8],time:20,difficulty:1,weight:1.3,genre:["카드","파티"],mechanism:["카드드래프트","세트수집"],theme:["음식","일본"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+{name:"언디스커버드",players:[1,4],time:90,difficulty:3,weight:3,genre:["전략","엔진빌딩"],mechanism:["카드","엔진빌딩"],theme:["우주","탐험"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"card"},
+{name:"파이브 트라이브스",players:[2,4],time:80,difficulty:3,weight:2.8,genre:["전략"],mechanism:["이동","경매","지역장악"],theme:["아라비안나이트","중동"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"테라 미스티카",players:[2,5],time:150,difficulty:4,weight:3.9,genre:["전략","비대칭"],mechanism:["비대칭","지역장악","자원관리"],theme:["판타지"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"wooden"},
+{name:"마르코 폴로 2",players:[2,4],time:90,difficulty:3,weight:3.2,genre:["전략","일꾼배치"],mechanism:["일꾼배치","주사위"],theme:["무역","실크로드"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"wooden"},
+{name:"구루구루 만다라",players:[2,4],time:30,difficulty:1,weight:1.5,genre:["추상","타일배치"],mechanism:["타일배치","패턴"],theme:["추상","만다라"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"카루바",players:[2,4],time:40,difficulty:1,weight:1.5,genre:["가족","타일배치"],mechanism:["타일배치","이동"],theme:["정글","모험"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"tile"},
+{name:"아이스 쿨 2",players:[2,4],time:20,difficulty:1,weight:1.1,genre:["어린이","반사신경"],mechanism:["플리킹"],theme:["학교","펭귄"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"plastic"},
+{name:"킹 오브 몬스터 아일랜드",players:[1,5],time:60,difficulty:2,weight:2,genre:["협동","전략"],mechanism:["협동","주사위"],theme:["괴물","SF"],coop:true,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"miniature"},
+{name:"캐스캐디아 롤링",players:[1,4],time:30,difficulty:1,weight:1.5,genre:["가족","주사위"],mechanism:["주사위","패턴"],theme:["자연","동물"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:false,solo:true,component:"dice"},
+{name:"관단",players:[4,4],time:60,difficulty:3,weight:2.5,genre:["카드","전략"],mechanism:["카드","트릭테이킹","팀"],theme:["중국","전통"],coop:false,luck:true,negotiation:false,bluff:false,famous:false,expansion:false,solo:false,component:"card"},
+{name:"갤럭시 트럭",players:[2,4],time:60,difficulty:2,weight:2.1,genre:["전략","실시간"],mechanism:["실시간","타일배치"],theme:["우주","SF"],coop:false,luck:true,negotiation:false,bluff:false,famous:true,expansion:true,solo:false,component:"tile"},
+{name:"코드 네임스",players:[4,8],time:15,difficulty:1,weight:1.3,genre:["파티","추리"],mechanism:["연상","팀"],theme:["스파이"],coop:false,luck:false,negotiation:false,bluff:false,famous:true,expansion:false,solo:false,component:"card"},
+];
+
+// ============================================================
+// 질문 목록 — 90개
+// ============================================================
+
+const QUESTIONS = [
+  // ── 기본 협동/경쟁 (변별력 최상) ──
+  {id:"coop",        fn:g=>g.coop,                                    text:"협동 게임인가요? (모든 플레이어가 함께 이기거나 집니다)"},
+  {id:"luck",        fn:g=>g.luck,                                    text:"운(주사위·카드 뽑기 등)의 영향을 많이 받나요?"},
+  {id:"famous",      fn:g=>g.famous,                                  text:"보드게임 모르는 사람도 이름을 들어봤을 만큼 유명한 게임인가요?"},
+  {id:"expansion",   fn:g=>g.expansion,                               text:"공식 확장판이 나와 있는 게임인가요?"},
+  {id:"bluff",       fn:g=>g.bluff,                                   text:"블러핑이나 속임수가 핵심인 게임인가요?"},
+  {id:"negotiation", fn:g=>g.negotiation,                             text:"다른 플레이어와 협상이나 거래를 자주 하나요?"},
+  {id:"solo",        fn:g=>g.solo,                                    text:"혼자서 1인플로도 즐길 수 있나요?"},
+
+  // ── 인원 (p2ok 89%로 최고 변별) ──
+  {id:"p2ok",        fn:g=>g.players[0]<=2,                           text:"2인으로도 즐길 수 있는 게임인가요?"},
+  {id:"max5up",      fn:g=>g.players[1]>=5,                           text:"5인 이상도 플레이 가능한 게임인가요?"},
+  {id:"max7up",      fn:g=>g.players[1]>=7,                           text:"7인 이상도 플레이 가능한 대규모 파티 게임인가요?"},
+  {id:"min3up",      fn:g=>g.players[0]>=3,                           text:"최소 3명 이상이어야 즐길 수 있는 게임인가요?"},
+  {id:"min4up",      fn:g=>g.players[0]>=4,                           text:"최소 4명 이상이어야 하는 게임인가요?"},
+  {id:"p2only",      fn:g=>g.players[0]===2&&g.players[1]===2,        text:"2인 전용 게임인가요? (딱 2명만 플레이 가능)"},
+  {id:"pmax4",       fn:g=>g.players[1]<=4,                           text:"최대 4인까지만 플레이 가능한 게임인가요?"},
+
+  // ── 시간 ──
+  {id:"t_30",        fn:g=>g.time<=30,                                text:"30분 이내에 끝나는 짧은 게임인가요?"},
+  {id:"t_60",        fn:g=>g.time<=60,                                text:"1시간 이내에 끝나는 게임인가요?"},
+  {id:"t_120p",      fn:g=>g.time>=120,                               text:"보통 2시간 이상 걸리는 게임인가요?"},
+  {id:"t_180p",      fn:g=>g.time>=180,                               text:"3시간 이상 걸리는 대장편 게임인가요?"},
+
+  // ── 난이도 ──
+  {id:"d_easy",      fn:g=>g.difficulty<=2,                           text:"규칙이 간단해서 처음 보는 사람도 금방 배울 수 있나요?"},
+  {id:"d_hard",      fn:g=>g.difficulty>=4,                           text:"룰이 복잡하고 배우는 데 오래 걸리는 헤비 게임인가요?"},
+  {id:"d_3",         fn:g=>g.difficulty===3,                          text:"입문용도 아니고 매니아용도 아닌 중간 난이도인가요?"},
+  {id:"d_1",         fn:g=>g.difficulty===1,                          text:"난이도가 매우 낮아서 어린이도 즐길 수 있나요?"},
+  {id:"d_5",         fn:g=>g.difficulty>=5||g.weight>=4.3,            text:"보드게이머들도 어렵다고 느끼는 최고 난이도 게임인가요?"},
+
+  // ── 무게 ──
+  {id:"w_heavy",     fn:g=>g.weight>=3.5,                             text:"보드게이머들 사이에서 헤비게임으로 불리는 게임인가요?"},
+  {id:"w_vheavy",    fn:g=>g.weight>=4.0,                             text:"처음 배우는 데 몇 시간씩 걸릴 정도로 복잡한 게임인가요?"},
+
+  // ── 구성물 (card 51% / wooden 18% / tile 17% 순 → 최고 변별) ──
+  {id:"c_card",      fn:g=>g.component==="card",                      text:"거의 카드만으로 이루어진 게임인가요?"},
+  {id:"c_wooden",    fn:g=>g.component==="wooden",                    text:"나무 구성물(큐브·미플 등)이 주를 이루는 게임인가요?"},
+  {id:"c_tile",      fn:g=>g.component==="tile",                      text:"타일(두꺼운 판)이 주요 구성물인 게임인가요?"},
+  {id:"c_mini",      fn:g=>g.component==="miniature",                 text:"미니어처(피규어)가 포함된 게임인가요?"},
+  {id:"c_dice",      fn:g=>g.component==="dice",                      text:"주사위가 주요 구성물인 게임인가요?"},
+  {id:"c_hex",       fn:g=>g.component==="hex"||["카탄","카탄의 개척자","가이아 프로젝트","테라포밍 마스","황혼의 투쟁","패스 오브 글로리"].includes(g.name), text:"육각형(헥스) 보드나 타일을 사용하는 게임인가요?"},
+  {id:"c_board",     fn:g=>g.component==="board",                     text:"고정된 게임판(보드)이 있는 게임인가요?"},
+
+  // ── 장르 ──
+  {id:"party",       fn:g=>g.genre.includes("파티"),                  text:"가볍고 시끌벅적한 파티 게임인가요?"},
+  {id:"strategy",    fn:g=>g.genre.includes("전략")&&!g.genre.includes("파티"), text:"계획과 전술이 중요한 전략 게임인가요?"},
+  {id:"abstract",    fn:g=>g.genre.includes("추상"),                  text:"테마보다 순수 전략이 중요한 추상 게임인가요?"},
+  {id:"rpg",         fn:g=>g.genre.includes("RPG"),                   text:"캐릭터 성장이나 퀘스트가 있는 RPG 게임인가요?"},
+  {id:"deckbuild",   fn:g=>g.genre.includes("덱빌딩"),                text:"카드를 구입해 나만의 덱을 만들어가는 덱빌딩 게임인가요?"},
+  {id:"family",      fn:g=>g.genre.includes("가족")||g.genre.includes("어린이"), text:"가족이나 어린이도 함께 즐길 수 있는 가족 게임인가요?"},
+  {id:"wargame",     fn:g=>g.genre.includes("전쟁")||g.genre.includes("전투"), text:"전쟁이나 전투가 주요 테마인 게임인가요?"},
+  {id:"economic",    fn:g=>g.genre.includes("경제")||g.genre.includes("교역")||g.genre.includes("무역"), text:"경제·무역·자원 관리가 핵심인 게임인가요?"},
+  {id:"hidden_role", fn:g=>g.genre.includes("숨겨진역할"),            text:"숨겨진 역할이 있는 게임인가요? (마피아, 배신자 등)"},
+  {id:"escape_room", fn:g=>g.genre.includes("탈출방")||["엑시트 시리즈","언락 시리즈","언락 에스케이프 어드벤처","언락 5"].includes(g.name), text:"방탈출(탈출방) 형식의 게임인가요?"},
+  {id:"deduction",   fn:g=>g.genre.includes("추리")||g.mechanism.includes("추론"), text:"추리나 논리적 추론이 중요한 게임인가요?"},
+  {id:"legacy",      fn:g=>g.genre.includes("레거시")||g.mechanism.includes("레거시")||["판데믹 레거시 시즌1","판데믹 레거시 시즌2","글룸헤이븐","프로스트헤이븐"].includes(g.name), text:"레거시 게임인가요? (내용이 영구히 바뀜)"},
+  {id:"racing",      fn:g=>g.genre.includes("레이싱")||["히트 질주의 열기","롱 샷","위너스 서클","마닐라"].includes(g.name), text:"경주나 레이싱이 주요 게임 방식인가요?"},
+  {id:"survival",    fn:g=>g.genre.includes("생존")||["데드 오브 윈터","로빈슨 크루소","디스 워 오브 마인","포비든 아일랜드","포비든 데저트"].includes(g.name), text:"생존이 주요 테마인 게임인가요?"},
+  {id:"civilization",fn:g=>g.genre.includes("문명")||["쓰루 더 에이지스","시볼루션","네이션스","리바이브","혁신의 시대","촐킨"].includes(g.name), text:"문명을 발전시키는 문명 게임인가요?"},
+  {id:"four_x",      fn:g=>g.genre.includes("4X")||["트와일라잇 임페리엄","이클립스","여명의 제국","스타크래프트 보드게임"].includes(g.name), text:"탐험·확장·개발·정복의 4X 게임인가요?"},
+
+  // ── 메커니즘 ──
+  {id:"worker",      fn:g=>g.mechanism.includes("일꾼배치"),          text:"일꾼을 특정 장소에 놓아 행동하는 일꾼배치 게임인가요?"},
+  {id:"tile_place",  fn:g=>g.mechanism.includes("타일배치"),          text:"타일 배치가 주요 메커니즘인가요?"},
+  {id:"dice",        fn:g=>g.mechanism.includes("주사위"),            text:"주사위를 자주 굴리는 게임인가요?"},
+  {id:"engine",      fn:g=>g.mechanism.includes("엔진빌딩"),          text:"엔진 빌딩(콤보·시너지 구축)이 있나요?"},
+  {id:"area_ctrl",   fn:g=>g.mechanism.includes("지역장악"),          text:"지역 장악(영토 확장)이 중요한 게임인가요?"},
+  {id:"asymmetric",  fn:g=>g.mechanism.includes("비대칭"),            text:"플레이어마다 능력이 완전히 다른 비대칭 게임인가요?"},
+  {id:"auction",     fn:g=>g.mechanism.includes("경매"),              text:"경매나 입찰 방식이 있나요?"},
+  {id:"network",     fn:g=>g.mechanism.includes("네트워크")||g.mechanism.includes("루트빌딩"), text:"노선이나 네트워크 연결이 핵심인 게임인가요?"},
+  {id:"set_collect", fn:g=>g.mechanism.includes("세트수집"),          text:"같은 종류를 모아 세트를 완성하는 방식인가요?"},
+  {id:"card_draft",  fn:g=>g.mechanism.includes("카드드래프트")||g.mechanism.includes("드래프트"), text:"카드 드래프팅(돌려가며 고르기)이 있나요?"},
+  {id:"push_luck",   fn:g=>g.mechanism.includes("밀거나서거나")||["야찌","캔트 스탑","킹 오브 도쿄","킹 오브 뉴욕","포트로얄","라스베가스","라스베가스 로얄","플립 7","노 땡스","치킨 아웃"].includes(g.name), text:"계속 할지 멈출지 선택하는 도박 요소가 있나요?"},
+  {id:"trick_take",  fn:g=>g.mechanism.includes("트릭테이킹")||["티츄","스페이스 크루","스컬킹","트릭케리언","위저드 익스트림","갱스터","퍼스트 클래스"].includes(g.name), text:"으뜸패를 내는 트릭 테이킹 카드 게임인가요?"},
+  {id:"hand_mgmt",   fn:g=>g.mechanism.includes("손패관리")||["7 원더스","레이스 포 더 갤럭시","러브레터","스카우트","티츄","히트 질주의 열기","뱅","하트 오브 크라운"].includes(g.name), text:"손패 관리가 중요한 카드 게임인가요?"},
+  {id:"role_select", fn:g=>g.mechanism.includes("역할선택")||["푸에르토리코","산 후앙","레이스 포 더 갤럭시","롤 포 더 갤럭시","브룸 서비스"].includes(g.name), text:"라운드마다 역할이나 행동을 선택하는 방식인가요?"},
+  {id:"sim_action",  fn:g=>g.mechanism.includes("동시행동")||["7 원더스","딕싯","젝스님트","탑텐","글래스 로드","갤락시 트루커"].includes(g.name), text:"모든 플레이어가 동시에 행동을 선택하나요?"},
+  {id:"movement",    fn:g=>g.mechanism.includes("이동"),              text:"게임판 위에서 말을 이동시키는 게임인가요?"},
+  {id:"dungeon",     fn:g=>g.mechanism.includes("던전")||["글룸헤이븐","프로스트헤이븐","디센트","클랭크","클랭크 카타콤","슬레이 더 스파이어","원 덱 던전"].includes(g.name), text:"던전을 탐험하거나 던전 요소가 있는 게임인가요?"},
+  {id:"word",        fn:g=>g.mechanism.includes("단어")||g.genre.includes("단어"), text:"단어나 언어가 주요 요소인 게임인가요?"},
+  {id:"drawing",     fn:g=>g.mechanism.includes("그림")||["딕싯","텔레스트레이션","픽셔너리"].includes(g.name), text:"그림 그리기가 포함된 게임인가요?"},
+  {id:"realtime",    fn:g=>g.mechanism.includes("실시간")||g.mechanism.includes("반응")||g.genre.includes("반사신경")||["할리갈리","할리갈리 딜럭스","도블","아이스 쿨"].includes(g.name), text:"실시간 요소나 빠른 반사신경이 필요한 게임인가요?"},
+  {id:"physical",    fn:g=>["기술","던지기","쌓기","플리킹","자석"].some(m=>g.mechanism.includes(m))||["크로키놀","아이스 쿨","젠가","스택버거"].includes(g.name), text:"신체 기술(던지기·쌓기·플리킹 등)이 필요한가요?"},
+  {id:"pattern",     fn:g=>g.mechanism.includes("패턴"),              text:"특정 패턴을 완성해야 점수를 얻나요?"},
+  {id:"betting",     fn:g=>g.mechanism.includes("베팅")||["롱 샷","위너스 서클","마닐라","스탁파일","스컬킹","갱스터"].includes(g.name), text:"베팅(돈이나 점수를 거는 행위)이 있나요?"},
+  {id:"voting",      fn:g=>g.mechanism.includes("투표")||g.genre.includes("숨겨진역할"), text:"투표나 다수결로 결과가 결정되는 게임인가요?"},
+  {id:"stock",       fn:g=>g.mechanism.includes("주식")||["어콰이어","스탁파일","블랙 프라이데이","1830: 철도 회사와 강도남작","에이지 오브 스팀"].includes(g.name), text:"주식이나 투자가 주요 메커니즘인 게임인가요?"},
+  {id:"memory",      fn:g=>g.mechanism.includes("기억")||["치킨차차","코코너츠","도블"].includes(g.name), text:"기억력을 써야 하는 게임인가요?"},
+
+  // ── 테마 ──
+  {id:"fantasy",     fn:g=>g.theme.includes("판타지")||g.theme.includes("마법"), text:"판타지 세계관(마법·용·엘프 등)인가요?"},
+  {id:"space",       fn:g=>g.theme.includes("우주")||g.theme.includes("SF"),  text:"우주나 SF가 배경인 게임인가요?"},
+  {id:"horror",      fn:g=>g.theme.some(t=>["크툴루","호러","다크판타지","고딕"].includes(t))||["아컴 호러","엘드리치 호러","광기의 저택 1판","광기의 저택 2판","시계탑에 흐른 피","데드 오브 윈터"].includes(g.name), text:"호러·공포·크툴루 분위기의 게임인가요?"},
+  {id:"history",     fn:g=>g.theme.some(t=>["중세","역사","산업혁명","고대문명","1920s","냉전","전국시대","1차세계대전","2차세계대전"].includes(t)), text:"역사적 배경이 있는 게임인가요? (중세·고대·근대 등)"},
+  {id:"nature",      fn:g=>g.theme.some(t=>["자연","동물","조류","버섯","식물","숲","생태"].includes(t))||["윙스팬","윙스팬 아시아","아크 노바","케스카디아","캐스캐디아"].includes(g.name), text:"자연·동물·식물이 주요 테마인가요?"},
+  {id:"ancient",     fn:g=>g.theme.some(t=>["고대문명","그리스","이집트","로마","그리스신화","신화","마야","메소포타미아"].includes(t)), text:"고대 문명이나 신화가 배경인가요?"},
+  {id:"crime",       fn:g=>g.theme.some(t=>["범죄","스파이","탐정","저항군","첩보"].includes(t))||["코드네임","디크립토","시크릿 히틀러","워터게이트","스파이폴"].includes(g.name), text:"범죄·탐정·스파이가 테마인가요?"},
+  {id:"medieval",    fn:g=>g.theme.includes("중세")||["카탄","카탄의 개척자","카르카손","케일러스","아그리콜라","카베르나","오딘을 위하여"].includes(g.name), text:"중세 유럽이 배경인 게임인가요?"},
+  {id:"train",       fn:g=>g.theme.includes("기차")||["티켓 투 라이드","티켓 투 라이드 유럽","티켓 투 라이드: 노르딕","에이지 오브 스팀","1830: 철도 회사와 강도남작","퍼스트 클래스","스팀"].includes(g.name), text:"기차나 철도가 주요 테마인가요?"},
+  {id:"japan",       fn:g=>g.theme.some(t=>["일본","사무라이","닌자","전국시대"].includes(t))||["세키가하라","백로성","이스탄불","벚꽃이 내리는 시대에 결투를"].includes(g.name), text:"일본 문화가 테마인가요? (사무라이·닌자 등)"},
+  {id:"ocean",       fn:g=>g.theme.some(t=>["해적","해양","항구","바다","항해","카리브해"].includes(t))||["스컬킹","포트로얄","피드 더 크라켄","마라카이보","네비가도르"].includes(g.name), text:"바다·항해·해적이 배경인가요?"},
+  {id:"exploration", fn:g=>g.theme.includes("탐험")||g.genre.includes("탐험")||["아르낙의 잊혀진 유적","포비든 아일랜드","포비든 데저트","일곱번째 대륙","슬리핝 갓즈"].includes(g.name), text:"미지의 공간을 탐험하는 게임인가요?"},
+  {id:"farming",     fn:g=>g.theme.some(t=>["농장","농업","콩농사"].includes(t))||["아그리콜라","카베르나","라 그랑하","아를의 평원","보난자"].includes(g.name), text:"농장·농업이 주요 테마인가요?"},
+  {id:"city",        fn:g=>g.theme.some(t=>["도시건설","도시","마을","왕국"].includes(t))||["서버비아","킹도미노","카르카손"].includes(g.name), text:"도시나 마을을 건설하는 게임인가요?"},
+  {id:"ip",          fn:g=>g.theme.some(t=>["스타워즈","포켓몬","건담","스타크래프트","반지의제왕","배틀스타갈락티카","마블","에일리언","왕좌의게임"].includes(t)), text:"유명 영화·만화·게임 IP 기반 게임인가요?"},
+  {id:"werewolf",    fn:g=>g.theme.includes("늑대인간")||["마피아","웨어울프","얼티밋 웨어울프 딜럭스","원나잇 얼티밋 웨어울프"].includes(g.name), text:"늑대인간이 등장하는 게임인가요?"},
+  {id:"pirate",      fn:g=>g.theme.includes("해적")||["스컬킹","포트로얄","피드 더 크라켄","마라카이보","스컬"].includes(g.name), text:"해적이 주요 테마인가요?"},
+  {id:"food",        fn:g=>g.theme.some(t=>["음식","요리","농장","와인","양조","맥주"].includes(t))||["보난자","키친 러시","그랜드 오스트리아 호텔","비티컬처 에센셜 에디션","위잇!"].includes(g.name), text:"음식·요리·농업이 주요 테마인가요?"},
+  {id:"energy",      fn:g=>g.theme.some(t=>["전기","에너지","원자력","댐"].includes(t))||["파워 그리드","파워 그리드 디럭스","뉴클리엄","버라지"].includes(g.name), text:"에너지·전력이 주요 자원인 게임인가요?"},
+  {id:"war_hist",    fn:g=>g.theme.some(t=>["1차세계대전","2차세계대전","냉전"].includes(t))||["황혼의 투쟁","패스 오브 글로리","액시스 앤 얼라이즈 1942","워터게이트"].includes(g.name), text:"세계대전이나 냉전 시대가 배경인 게임인가요?"},
+  {id:"nordic",      fn:g=>g.theme.some(t=>["바이킹","북유럽신화"].includes(t))||["오딘을 위하여","블러드 레이지"].includes(g.name), text:"바이킹이나 북유럽 신화가 배경인가요?"},
+  {id:"egypt",       fn:g=>g.theme.includes("이집트")||["태양신 라","멘 네페르"].includes(g.name), text:"고대 이집트가 배경인 게임인가요?"},
+  {id:"renaissance", fn:g=>g.theme.includes("르네상스")||["스플렌더","갤러리스트","피렌체의 제후","위대한 로렌초","모던아트","뉴턴"].includes(g.name), text:"르네상스 시대가 배경인 게임인가요?"},
+  {id:"colonial",    fn:g=>g.theme.some(t=>["식민지","개척","항해"].includes(t))||["네비가도르","마라카이보","클랜 오브 칼레도니아","고아","몸바사"].includes(g.name), text:"식민지 개척이나 대항해 시대가 배경인가요?"},
+  {id:"animals",     fn:g=>g.theme.some(t=>["동물","조류","닭","펭귄","여우","원숭이","고양이"].includes(t))||["윙스팬","윙스팬 아시아","아크 노바","케스카디아","루트"].includes(g.name), text:"동물이 캐릭터로 등장하는 게임인가요?"},
+  {id:"time_travel", fn:g=>g.theme.some(t=>["시간여행","루프"].includes(t))||["아나크로니","더 루프","트래지디 루퍼","타임 스토리즈"].includes(g.name), text:"시간 여행이나 시간 루프가 테마인 게임인가요?"},
+  {id:"post_apoc",   fn:g=>g.theme.includes("포스트아포칼립스")||["아나크로니","리바이브","데드 오브 윈터"].includes(g.name), text:"문명이 붕괴된 포스트 아포칼립스 배경인가요?"},
+  {id:"trade",       fn:g=>g.theme.some(t=>["무역","교역","상인","실크로드"].includes(t))||["마르코 폴로","마르코 폴로 2","이스탄불","다섯 부족"].includes(g.name), text:"상인이나 무역이 주요 테마인가요?"},
+  {id:"art",         fn:g=>g.theme.some(t=>["예술","오페라","연극","음악"].includes(t))||["모던아트","갤러리스트","셰익스피어","팬텀 오페라"].includes(g.name), text:"예술·음악·연극이 테마인 게임인가요?"},
+  {id:"industry",    fn:g=>g.theme.some(t=>["산업혁명","산업","공장"].includes(t))||["브라스 버밍엄","파워 그리드","에이지 오브 스팀","칸반 EV"].includes(g.name), text:"산업혁명이나 공장·생산이 배경인가요?"},
+  {id:"archaeology", fn:g=>g.theme.some(t=>["고고학","유물"].includes(t))||["아르낙의 잊혀진 유적","티칼"].includes(g.name), text:"고고학이나 유물 발굴이 테마인가요?"},
+  {id:"cthulhu",     fn:g=>g.theme.includes("크툴루")||["아컴 호러","엘드리치 호러","광기의 저택 1판","광기의 저택 2판","엘더사인","크툴루를 건드리지 마라","크툴루: 죽음마저 죽으리니"].includes(g.name), text:"크툴루 신화(러브크래프트) 세계관인가요?"},
+  {id:"heist",       fn:g=>g.theme.some(t=>["도둑","강도","잠입"].includes(t))||["클랭크","클랭크 카타콤","잠입"].includes(g.name), text:"강도·도둑질·잠입이 테마인가요?"},
+  {id:"fairy_tale",  fn:g=>g.theme.some(t=>["동화","요정","피터팬","이상한나라의앨리스"].includes(t))||["웬디 어른이 되렴","원더랜드 워","딕싯"].includes(g.name), text:"동화나 요정 세계가 테마인가요?"},
+
+  // ── 특수 상황 ──
+  {id:"gateway",     fn:g=>g.famous&&g.difficulty<=2&&g.time<=90,    text:"보드게임 입문자에게 추천하기 좋은 게임인가요?"},
+  {id:"good_2p",     fn:g=>g.players[0]<=2&&g.players[1]<=4&&g.time<=60, text:"2인 데이트나 커플 게임으로 좋은 게임인가요?"},
+  {id:"campaign",    fn:g=>g.genre.includes("레거시")||g.genre.includes("RPG")&&g.expansion, text:"여러 세션에 걸쳐 이어지는 캠페인 방식인가요?"},
+  {id:"deep",        fn:g=>g.difficulty>=4&&!g.luck,                 text:"깊이 생각하고 분석해야 하는 게임인가요?"},
+  {id:"portable",    fn:g=>g.component==="card"&&g.time<=30,         text:"여행 중에도 챙길 수 있는 휴대용 게임인가요?"},
+  {id:"high_replay", fn:g=>g.expansion||g.mechanism.includes("비대칭")||g.genre.includes("레거시"), text:"매번 다른 경험을 주는 리플레이성이 높은 게임인가요?"},
+  {id:"app",         fn:g=>g.mechanism.includes("앱")||["광기의 저택 2판","언락 에스케이프 어드벤처","언락 5"].includes(g.name), text:"스마트폰 앱과 연동하는 게임인가요?"},
+  {id:"storytelling",fn:g=>g.mechanism.includes("스토리텔링")||g.genre.includes("스토리")||["딕싯","슬리핑 갓즈","타임스토리즈","일곱번째 대륙"].includes(g.name), text:"이야기를 만들어가는 스토리텔링 게임인가요?"},
+  {id:"modular",     fn:g=>(g.mechanism.includes("타일배치")&&g.genre.includes("탐험"))||["아르낙의 잊혀진 유적","일곱번째 대륙","글룸헤이븐","프로스트헤이븐"].includes(g.name), text:"매 판 다르게 구성되는 모듈형 보드인가요?"},
+  {id:"uwe",         fn:g=>["아그리콜라","카베르나","패치워크","르아브르","아를의 평원","기도하고 일하라","오딘을 위하여"].includes(g.name), text:"우베 로젠베르크(아그리콜라·패치워크) 작품인가요?"},
+  {id:"knizia",      fn:g=>["사무라이","티그리스 앤 유프라테스","태양신 라","배틀 라인","아줄","러브레터"].includes(g.name), text:"라이너 크니지아(사무라이·티그리스) 작품인가요?"},
+  {id:"pfister",     fn:g=>["마라카이보","그랜드 오스트리아 호텔","몸바사","이스탄불","코임브라"].includes(g.name), text:"알렉산더 파이스터(마라카이보·이스탄불) 작품인가요?"},
+
+  // ── weight 세분화 (가장 변별력 좋은 범위들) ──
+  {id:"w_over4",     fn:g=>g.weight>4.0,                             text:"규칙서가 두껍고 처음 배우기 상당히 어려운 게임인가요?"},
+
+  // ── 시간 세분화 ──
+
+  // ── players 세분화 ──
+  {id:"p_1start",    fn:g=>g.players[0]===1,                         text:"1인부터 시작 가능한 게임인가요?"},
+  {id:"p_2start",    fn:g=>g.players[0]===2&&g.players[1]>2,         text:"2인부터 시작 가능한 게임인가요?"},
+  {id:"p_max6",      fn:g=>g.players[1]===6,                         text:"최대 6인까지 플레이 가능한 게임인가요?"},
+  {id:"p_max8up",    fn:g=>g.players[1]>=8,                          text:"8인 이상도 플레이 가능한 게임인가요?"},
+
+  // ── luck+difficulty 조합 ──
+  {id:"ld_easyluck", fn:g=>g.difficulty<=2&&g.luck,                  text:"쉬운 편이면서 운도 많이 작용하는 게임인가요?"},
+  {id:"ld_hardnoluck",fn:g=>g.difficulty>=3&&!g.luck,                text:"어렵고 운보다 실력이 중요한 게임인가요?"},
+  {id:"ld_coopluck", fn:g=>g.coop&&g.luck,                           text:"협동 게임이면서 운의 요소도 있나요?"},
+  {id:"ld_copnoluck",fn:g=>g.coop&&!g.luck,                          text:"협동 게임이면서 운이 거의 없는 게임인가요?"},
+
+  // ── 인원+시간 조합 ──
+  {id:"pt_quick2p",  fn:g=>g.players[1]<=4&&g.time<=30,              text:"소인원으로 짧게 즐길 수 있는 게임인가요?"},
+  {id:"pt_longmany", fn:g=>g.players[1]>=4&&g.time>=90,              text:"여럿이 오래 즐기는 대작 게임인가요?"},
+
+  // ── 상위 테마 그룹 (변별력 강화) ──
+  {id:"th_historical", fn:g=>g.theme.some(t=>["역사","문명","중세","고대문명","르네상스","산업혁명","이집트","그리스","로마","메소포타미아","일본","마야","나폴레옹","냉전","1차세계대전","2차세계대전","봉건","스페인","영국","프랑스","포르투갈","스코틀랜드","빅토리아","아서왕","장미전쟁","전국시대","사무라이","바이킹","실크로드","항해","식민지","탐험","항구","세키가하라"].includes(t)), text:"역사적 시대나 실제 문명이 배경인 게임인가요?"},
+  {id:"th_modern", fn:g=>g.theme.some(t=>["현대","카지노","도박","음식","스파이","도시","카드","인생","퀼트","퍼즐","보석","향신료","시장"].includes(t))&&!g.theme.some(t=>["판타지","SF","중세","우주","고대문명"].includes(t)), text:"현대 일상이나 현실 세계가 배경인 게임인가요?"},
+  {id:"th_fantasy_all", fn:g=>g.theme.some(t=>["판타지","모험","던전","D&D","드워프","마법","요정","용","엘프","다크판타지","피터팬","이상한나라의앨리스","반지의제왕","마블","왕좌의게임"].includes(t))||g.genre.includes("RPG"), text:"판타지 세계관(마법, 용, 던전 등)이 배경인 게임인가요?"},
+  {id:"th_nature_animal", fn:g=>g.theme.some(t=>["자연","동물","조류","숲","생태","식물","정원","버섯","바다","대나무","꽃","벌레","곤충","개미","펭귄","아프리카","동물원"].includes(t)), text:"자연이나 동물이 주요 테마인 게임인가요?"},
+  {id:"th_scifi", fn:g=>g.theme.some(t=>["우주","SF","화성","외계인","로봇","사이버펑크","포스트아포칼립스","에일리언","스타워즈","로그라이크","에너지","채굴"].includes(t)), text:"SF나 우주가 배경인 게임인가요?"},
+  {id:"th_abstract_trad", fn:g=>g.theme.some(t=>["추상","전통","한국","중국"].includes(t))||g.genre.includes("추상"), text:"테마 없이 순수 규칙만으로 하는 추상/전통 게임인가요?"},
+  {id:"th_economy", fn:g=>g.theme.some(t=>["산업","산업혁명","공장","항구","에너지","전기","기차","무역","교역","상인","실크로드","와인","향신료","주식","자동차"].includes(t))||g.genre.includes("경제"), text:"산업, 무역, 경제 활동이 핵심인 게임인가요?"},
+  {id:"th_war", fn:g=>g.theme.some(t=>["전쟁","세계정복","영토","냉전","1차세계대전","2차세계대전"].includes(t))||g.genre.includes("전쟁")||g.genre.includes("전투"), text:"전쟁이나 군사 활동이 메인 테마인 게임인가요?"},
+  {id:"th_horror_dark", fn:g=>g.theme.some(t=>["크툴루","호러","1920s","다크판타지","고딕","뱀파이어","좀비"].includes(t))||g.genre.includes("호러"), text:"공포나 어두운 분위기의 게임인가요?"},
+
+  // ── 세분화 테마 질문 (신규 태그 활용) ──
+  {id:"th_party_word", fn:g=>g.theme.some(t=>["단어그림","연상추측","스파이단어","묵시소통"].includes(t))||g.genre.includes("파티")&&g.mechanism.some(m=>["그림","연상","팀","제한소통"].includes(m)), text:"말이나 그림으로 소통하는 파티 게임인가요? (연상, 그림, 단어 힌트 등)"},
+  {id:"th_identity", fn:g=>g.theme.includes("정체숨김")||g.genre.includes("숨겨진역할")||g.bluff, text:"숨겨진 정체나 블러핑이 핵심인 게임인가요? (마피아, 스파이 등)"},
+  {id:"th_numcard", fn:g=>g.theme.includes("숫자카드")||["유노","러미","루미큐브","젝스 님트","젝스님트","노 땡스","레드7","스카이조","칼라 에잇","리버스","라마","랭크","플립 7"].includes(g.name), text:"숫자나 색깔 카드를 내는 간단한 카드 게임인가요?"},
+  {id:"th_dexterity", fn:g=>g.theme.includes("손재주")||g.theme.includes("반사신경")||g.mechanism.includes("손재주")||g.mechanism.includes("반응")||g.mechanism.includes("플리킹"), text:"손재주나 반사신경이 필요한 액션 게임인가요? (쌓기, 튕기기, 빨리잡기 등)"},
+  {id:"th_gambling", fn:g=>g.theme.includes("도박운")||g.mechanism.includes("밀거나서거나")||g.mechanism.includes("베팅"), text:"주사위를 굴리거나 운에 배팅하는 게임인가요?"},
+  {id:"th_animal_nature", fn:g=>g.theme.some(t=>["동물자연","동물","조류","숲","생태","식물","정원","버섯","바다","벌레","곤충","동물원","자연","대나무","꽃"].includes(t)), text:"동물이나 자연/생태가 메인 테마인 게임인가요?"},
+  {id:"th_farm", fn:g=>g.theme.some(t=>["농업목축","농장","농업","콩농사","와인"].includes(t))||["아그리콜라","카베르나","아를의 평원","기도하고 일하라","필드 오브 그린","보난자","비티컬처 에센셜 에디션"].includes(g.name), text:"농업이나 목축이 테마인 게임인가요?"},
+  {id:"th_planet", fn:g=>g.theme.some(t=>["행성개발","화성","우주","SF"].includes(t))&&(g.mechanism.includes("엔진빌딩")||g.mechanism.includes("자원관리")), text:"행성이나 우주를 개발하는 게임인가요?"},
+  {id:"th_territory", fn:g=>g.theme.includes("영토전쟁")||g.mechanism.includes("지역장악"), text:"영토를 차지하고 확장하는 게임인가요?"},
+  {id:"th_deckgame", fn:g=>g.theme.includes("덱빌딩게임")||g.genre.includes("덱빌딩"), text:"카드를 구매해 덱을 만드는 덱빌딩 게임인가요?"},
+  {id:"th_tile_puzzle", fn:g=>g.theme.includes("타일퍼즐")||g.genre.includes("퍼즐")&&g.mechanism.includes("타일배치"), text:"타일을 맞추거나 패턴을 완성하는 퍼즐형 게임인가요?"},
+  {id:"th_dungeon_adv", fn:g=>g.theme.includes("던전모험")||g.theme.includes("던전"), text:"던전이나 모험을 탐험하는 게임인가요?"},
+  {id:"th_coop_mission", fn:g=>g.theme.includes("협동미션")||g.coop&&g.mechanism.includes("협동"), text:"팀원과 함께 미션을 클리어하는 협동 게임인가요?"},
+  {id:"th_classic", fn:g=>g.theme.some(t=>["클래식보드","한국전통"].includes(t))||["모노폴리","부루마블","인생게임","윷놀이","화투","장기","바둑","오목","체스","뱀과 사다리","젠가","빙고"].includes(g.name), text:"어릴 때부터 익숙한 클래식/전통 게임인가요?"},
+  {id:"th_pure_abstract", fn:g=>g.theme.includes("순수추상")||g.genre.includes("추상")&&g.theme.includes("추상"), text:"테마 없이 돌이나 말로만 하는 순수 추상 게임인가요? (체스, 바둑 등)"},
+  {id:"th_2p_special", fn:g=>g.theme.includes("2인특화")||(g.players[0]===2&&g.players[1]===2), text:"2인 전용으로 설계된 게임인가요?"},
+  {id:"th_tcg", fn:g=>g.theme.includes("TCG")||["매직 더 개더링","유희왕","포켓몬 카드게임","네트러너"].includes(g.name), text:"부스터팩을 사서 덱을 짜는 TCG(트레이딩 카드 게임)인가요?"},
+  {id:"th_train_travel", fn:g=>g.theme.includes("기차여행")||g.theme.includes("기차"), text:"기차나 철도가 테마인 게임인가요?"},
+  {id:"th_escape", fn:g=>g.theme.includes("방탈출")||g.genre.includes("탈출방"), text:"방탈출(이스케이프 룸) 형식의 게임인가요?"},
+  {id:"th_industry_net", fn:g=>g.theme.includes("산업네트워크")||g.theme.some(t=>["산업혁명","공장","에너지","전기","산업"].includes(t))&&g.mechanism.includes("네트워크"), text:"산업 시설이나 네트워크를 건설하는 게임인가요?"},
+
+  // ── 변별력 강화 질문 (중간 범위 타겟) ──
+  {id:"has_board", fn:g=>g.component!=="card"&&g.component!=="dice", text:"카드나 주사위만이 아니라 게임판이나 타일이 있는 게임인가요?"},
+  {id:"play_fast", fn:g=>g.time<=30&&g.difficulty<=2, text:"설명 포함 30분 안에 끝나는 가벼운 게임인가요?"},
+  {id:"play_long", fn:g=>g.time>=90, text:"한 판에 1시간 30분 이상 걸리는 게임인가요?"},
+  {id:"many_expansions", fn:g=>g.expansion&&g.famous, text:"확장판이 여러 개 나온 인기 시리즈인가요?"},
+  {id:"card_main", fn:g=>g.component==="card"||g.mechanism.includes("카드")||g.mechanism.includes("카드드래프트")||g.mechanism.includes("손패관리"), text:"카드를 주로 사용하는 게임인가요? (카드를 손에 들고 내는 방식)"},
+  {id:"score_points", fn:g=>!g.coop&&!g.bluff&&g.genre.some(ge=>["전략","엔진빌딩","타일배치","경제","드래프팅"].includes(ge)), text:"승리 점수를 모아서 가장 높은 사람이 이기는 게임인가요?"},
+  {id:"direct_conflict", fn:g=>g.mechanism.some(m=>["전투","지역장악"].includes(m))||g.negotiation||g.genre.some(ge=>["전쟁","전투"].includes(ge)), text:"다른 플레이어를 직접 공격하거나 방해할 수 있나요?"},
+  {id:"build_engine", fn:g=>g.mechanism.includes("엔진빌딩")||g.genre.includes("엔진빌딩")||["테라포밍 마스","윙스팬","웜스팬","어스","아크노바","스플렌더","센추리 스파이스 로드","기즈모","에버델","포레스트 셔플"].includes(g.name), text:"점점 강해지는 콤보나 엔진을 만드는 재미가 있나요?"},
+  {id:"place_things", fn:g=>g.mechanism.includes("타일배치")||g.mechanism.includes("배치"), text:"타일이나 조각을 보드 위에 놓는 것이 핵심인가요?"},
+  {id:"collect_set", fn:g=>g.mechanism.includes("세트수집")||g.mechanism.includes("수집"), text:"같은 종류를 모으거나 세트를 완성하는 게임인가요?"},
+  {id:"need_4plus", fn:g=>g.players[0]>=3||g.genre.includes("파티"), text:"재미있으려면 최소 3~4명 이상 필요한 게임인가요?"},
+  {id:"competitive_pure", fn:g=>!g.coop&&!g.negotiation&&!g.bluff&&g.genre.some(ge=>["전략","추상","타일배치","경제"].includes(ge)), text:"협상이나 블러핑 없이 순수하게 전략으로 겨루는 게임인가요?"},
+  {id:"teach_5min", fn:g=>g.difficulty<=1&&g.time<=30, text:"규칙 설명 5분이면 바로 시작할 수 있나요?"},
+  {id:"korean_famous", fn:g=>["카탄","스플렌더","루미큐브","할리갈리","도블","유노","블로커스","젠가","모노폴리","부루마블","인생게임","마피아","텔레스트레이션","코드네임","뱅","다빈치 코드","윷놀이","화투","체스","바둑","장기"].includes(g.name), text:"보드게임을 잘 모르는 사람도 아는 게임인가요?"},
+  {id:"geek_top", fn:g=>["글룸헤이븐","브라스 버밍엄","아크노바","테라포밍 마스","스피릿 아일랜드","트와일라잇 임페리엄","쓰루 더 에이지스","가이아 프로젝트","윙스팬","아그리콜라","푸에르토리코","루트","그레이트 웨스턴 트레일","테라 미스티카","세티","온 마스","브라스 랭커셔","프로스트헤이븐","마라카이보","버라지"].includes(g.name), text:"BGG(보드게임긱) 순위 상위권에 드는 매니아 게임인가요?"},
+  {id:"year_new", fn:g=>["붉은 대성당","어스","듄 임페리움","웜스팬","스카이조","시 솔트 앤 페이퍼","언더그로브","포레스트 셔플","하모니즈","스카이팀","플립 7","세티","캐스캐디아 롤링","원드러스 크리처","스위트 랜드","관단","킹 오브 몬스터 아일랜드"].includes(g.name), text:"최근 1~2년 내에 나온 신작 게임인가요?"},
+  {id:"series_game", fn:g=>g.name.includes("레거시")||g.name.includes("시즌")||g.name.includes("시리즈")||g.name.includes("2")||g.name.includes("듀얼")||g.name.includes("대결")||["카탄의 개척자","카탄 주니어","마이 퍼스트 카탄","딕싯 오디세이","코드네임 픽처스","코드네임 딥 언더커버","암호명 듀엣","할리갈리 딜럭스","인사이더 마스터","아줄 썸머 파빌리온","아줄 퀸스 가든","윙스팬 아시아","스플렌더 대결","스플렌더 마블","티켓 투 라이드 유럽","티켓 투 라이드 아메리카","글룸헤이븐 죠스 오브 더 라이언","라스 베가스 로얄","스시 고 파티","센추리 스파이스 로드: 골렘 에디션","킬팀","아이스 쿨 2","마르코 폴로 2"].includes(g.name), text:"다른 게임의 시리즈/후속작/변형판인가요?"},
+  {id:"replayable", fn:g=>g.mechanism.includes("비대칭")||g.mechanism.includes("카드드래프트")||g.mechanism.includes("모듈")||g.genre.includes("레거시")||(g.expansion&&g.weight>=2.5), text:"매판 다른 전개가 나와서 리플레이 가치가 높은 게임인가요?"},
+
+  // ── 마피아/사회추리 세분화 질문 ──
+  {id:"mf_moderator", fn:g=>g.theme.includes("사회자필요")||["마피아","웨어울프","얼티밋 웨어울프 딜럭스"].includes(g.name), text:"사회자(진행자)가 필요한 게임인가요?"},
+  {id:"mf_elimination", fn:g=>g.theme.includes("탈락있음")||["마피아","웨어울프","얼티밋 웨어울프 딜럭스","뱅","쉐도우 헌터즈"].includes(g.name), text:"게임 도중에 탈락하면 구경해야 하나요?"},
+  {id:"mf_team_evil", fn:g=>g.theme.includes("선악팀전"), text:"선한 팀과 악한 팀으로 나뉘어 싸우는 게임인가요?"},
+  {id:"mf_word_spy", fn:g=>g.theme.includes("단어정체")||["언더커버","임포스터","인사이더","인사이더 마스터","스파이폴"].includes(g.name), text:"단어 힌트나 질문으로 스파이/정체를 찾는 게임인가요?"},
+  {id:"mf_vote_exile", fn:g=>g.theme.includes("투표추방"), text:"토론 후 투표로 누군가를 추방하는 방식인가요?"},
+  {id:"mf_big_party", fn:g=>g.theme.includes("대규모파티")||g.players[1]>=8&&(g.genre.includes("파티")||g.genre.includes("숨겨진역할")), text:"8명 이상이 함께하는 대규모 파티 게임인가요?"},
+  {id:"mf_deduction", fn:g=>g.theme.includes("증거추리")||g.genre.includes("추리")&&g.mechanism.includes("추론"), text:"증거나 단서를 분석해서 추리하는 게임인가요?"},
+
+  // ── 미들/가벼운 게임 구별 질문 ──
+  {id:"sdj_level", fn:g=>g.theme.includes("SDJ급")||g.theme.includes("타일배치입문")||g.theme.includes("간단카드입문"), text:"보드게임 입문자에게 가장 먼저 추천하는 대표작인가요?"},
+  {id:"heavy_euro", fn:g=>g.theme.includes("독일유로")||g.theme.includes("라세르다급")||g.theme.includes("KDJ급"), text:"유럽식 전략 게임(유로게임) 매니아들이 좋아하는 게임인가요?"},
+  {id:"physical_game", fn:g=>g.theme.includes("물리기술게임")||g.theme.includes("손재주")||g.mechanism.includes("손재주")||g.mechanism.includes("플리킹"), text:"몸을 움직이거나 물건을 쌓고 튕기는 물리적 게임인가요?"},
+  {id:"simple_card_entry", fn:g=>g.theme.includes("간단카드입문")||g.component==="card"&&g.difficulty<=1&&g.time<=20, text:"카드 몇 장으로 금방 배우는 초간단 카드 게임인가요?"},
+  {id:"tile_entry", fn:g=>g.theme.includes("타일배치입문")||g.genre.includes("타일배치")&&g.difficulty<=2, text:"타일을 놓아 예쁜 패턴을 만드는 타일 게임인가요?"},
+  {id:"map_route", fn:g=>g.mechanism.includes("루트빌딩")||g.mechanism.includes("네트워크")||g.theme.includes("기차여행")||g.theme.includes("미로이동")||["티켓 투 라이드","티켓 투 라이드 유럽","티켓 투 라이드 아메리카","티켓 투 라이드: 노르딕","라비린스"].includes(g.name), text:"맵 위에 길이나 노선을 연결하는 게임인가요?"},
+  {id:"award_winner", fn:g=>g.theme.some(t=>["SDJ급","KDJ급"].includes(t))||["카탄","카르카손","아줄","윙스팬","케스카디아","하모니즈","코드네임","디크립토","킹도미노","이스탄불","스카이팀","스플렌더","7 원더스","도미니언","팬데믹","아그리콜라","아크노바","에버델","브라스 버밍엄","글룸헤이븐"].includes(g.name), text:"보드게임 상(SDJ, BGG 등)을 수상한 게임인가요?"},
+  {id:"same_name_ver", fn:g=>g.theme.some(t=>["유럽맵","미국맵","딜럭스버전","과일원조","원조버전","2018년작","확장독립","그림버전","상위버전","빅박스","영문판","구판명","거꾸로숫자","순위매기기"].includes(t)), text:"같은 이름의 다른 버전이나 에디션이 있는 게임인가요?"},
+
+  // ── 마피아류 세분화 2차 ──
+  {id:"mf_night", fn:g=>g.theme.includes("밤낮페이즈"), text:"밤에 눈을 감고 역할을 수행하는 페이즈가 있나요?"},
+  {id:"mf_wolf_theme", fn:g=>g.theme.includes("늑대인간테마")||g.theme.includes("늑대인간"), text:"늑대인간(웨어울프) 테마의 게임인가요?"},
+  {id:"mf_word_round", fn:g=>g.theme.includes("단어돌림")||g.theme.includes("스무고개")||g.theme.includes("장소질문"), text:"단어 힌트나 질문으로 진행하는 정체 찾기 게임인가요?"},
+  {id:"mf_5plus", fn:g=>g.theme.includes("5인이상필수")||g.players[0]>=5, text:"최소 5명 이상이 필요한 게임인가요?"},
+  {id:"mf_10min", fn:g=>g.theme.includes("10분게임")||g.time<=10, text:"한 판이 10분 이내로 매우 짧은 게임인가요?"},
+  {id:"mf_long_social", fn:g=>g.theme.includes("긴사회추리"), text:"1시간 이상 걸리는 긴 정체숨김/배신자 게임인가요?"},
+  {id:"mf_board_social", fn:g=>g.theme.includes("보드있는추리"), text:"게임판 위에서 이동하면서 진행하는 정체숨김 게임인가요?"},
+  {id:"mf_policy", fn:g=>g.theme.includes("정책투표")||g.theme.includes("미션수행"), text:"미션이나 정책을 투표로 결정하는 방식인가요?"},
+
+  // ── 협동 게임 세분화 질문 ──
+  {id:"cp_pure", fn:g=>g.theme.includes("순수협동"), text:"배신자 없이 모두가 한 팀인 순수 협동 게임인가요?"},
+  {id:"cp_card_fight", fn:g=>g.theme.includes("협동카드전투"), text:"카드로 적과 싸우는 협동 덱빌딩/카드 게임인가요?"},
+  {id:"cp_escape", fn:g=>g.theme.includes("방탈출퍼즐")||g.genre.includes("탈출방"), text:"문제를 풀어 탈출하는 방탈출 게임인가요?"},
+  {id:"cp_cthulhu", fn:g=>g.theme.includes("크툴루협동")||g.theme.includes("크툴루"), text:"크툴루 신화 세계관의 협동 게임인가요?"},
+  {id:"cp_fantasy_rpg", fn:g=>g.theme.includes("판타지협동RPG"), text:"판타지 세계에서 캐릭터를 키우며 모험하는 RPG 협동인가요?"},
+  {id:"cp_survive", fn:g=>g.theme.includes("생존탐험"), text:"생존하거나 미지의 장소를 탐험하는 게임인가요?"},
+  {id:"cp_investigate", fn:g=>g.theme.includes("수사협동"), text:"사건을 수사하고 추리하는 협동 게임인가요?"},
+  {id:"cp_light", fn:g=>g.theme.includes("가벼운협동"), text:"규칙이 간단한 가벼운 협동 게임인가요?"},
+  {id:"cp_heavy", fn:g=>g.theme.includes("무거운협동"), text:"전략적 깊이가 있는 무거운 협동 게임인가요?"},
+
+  // ── 직관적 난이도/무게 질문 (모호한 것 교체) ──
+  {id:"rules_complex", fn:g=>g.difficulty>=3&&g.weight>=2.5, text:"규칙서가 두꺼워서 처음 배울 때 시간이 꽤 걸리나요?"},
+  {id:"casual_ok", fn:g=>g.difficulty<=2&&g.weight<=2.2, text:"보드게임을 잘 모르는 친구와도 바로 즐길 수 있나요?"},
+  {id:"brain_burn", fn:g=>g.weight>=3.0&&!g.luck, text:"매 순간 최적의 수를 찾느라 머리가 아픈 게임인가요?"},
+
+  // ── 이름 추론 질문 (후반 좁히기용) ──
+  {id:"nm_r", fn:g=>getChosung(g.name).has('ㄹ'), text:"게임 이름에 'ㄹ' 발음이 들어가나요?"},
+  {id:"nm_s", fn:g=>getChosung(g.name).has('ㅅ'), text:"게임 이름에 'ㅅ' 발음이 들어가나요?"},
+  {id:"nm_mid", fn:g=>{const l=g.name.replace(/\s/g,'').length;return l>=4&&l<=6;}, text:"게임 이름이 4~6글자 정도인가요? (띄어쓰기 제외)"},
+  {id:"nm_nospace", fn:g=>!g.name.includes(' '), text:"게임 이름이 한 단어(띄어쓰기 없음)인가요?"},
+  {id:"nm_o", fn:g=>getChosung(g.name).has('ㅇ'), text:"게임 이름에 'ㅇ' 발음이 들어가나요?"},
+  {id:"nm_d", fn:g=>getChosung(g.name).has('ㄷ'), text:"게임 이름에 'ㄷ' 발음이 들어가나요?"},
+  {id:"nm_t", fn:g=>getChosung(g.name).has('ㅌ'), text:"게임 이름에 'ㅌ' 발음이 들어가나요?"},
+  {id:"nm_k", fn:g=>getChosung(g.name).has('ㅋ'), text:"게임 이름에 'ㅋ' 발음이 들어가나요?"},
+  {id:"nm_long", fn:g=>g.name.replace(/\s/g,'').length>=7, text:"게임 이름이 긴 편인가요? (7글자 이상)"},
+  {id:"nm_short", fn:g=>g.name.replace(/\s/g,'').length<=3, text:"게임 이름이 짧은 편인가요? (3글자 이하)"},
+  {id:"nm_b", fn:g=>getChosung(g.name).has('ㅂ'), text:"게임 이름에 'ㅂ' 발음이 들어가나요?"},
+  {id:"nm_p", fn:g=>getChosung(g.name).has('ㅍ'), text:"게임 이름에 'ㅍ' 발음이 들어가나요?"},
+  {id:"nm_g", fn:g=>getChosung(g.name).has('ㄱ'), text:"게임 이름에 'ㄱ' 발음이 들어가나요?"},
+  {id:"nm_j", fn:g=>getChosung(g.name).has('ㅈ'), text:"게임 이름에 'ㅈ' 발음이 들어가나요?"},
+  {id:"nm_m", fn:g=>getChosung(g.name).has('ㅁ'), text:"게임 이름에 'ㅁ' 발음이 들어가나요?"},
+  {id:"nm_h", fn:g=>getChosung(g.name).has('ㅎ'), text:"게임 이름에 'ㅎ' 발음이 들어가나요?"},
+  {id:"nm_n", fn:g=>getChosung(g.name).has('ㄴ'), text:"게임 이름에 'ㄴ' 발음이 들어가나요?"},
+
+  // ── 추가 변별력 질문 ──
+  {id:"setup_long", fn:g=>g.theme.includes("셋업오래걸림")||g.time>=150&&g.component==="miniature", text:"게임 시작 전 준비(셋업)가 오래 걸리는 게임인가요?"},
+  {id:"cafe_common", fn:g=>g.theme.includes("카페단골"), text:"보드게임카페에 가면 거의 항상 있는 게임인가요?"},
+  {id:"best_2p", fn:g=>g.theme.includes("베스트2인")||(g.players[0]===2&&g.players[1]===2), text:"2명이서 할 때 가장 재미있는 게임인가요?"},
+  {id:"best_many", fn:g=>g.theme.includes("베스트4인이상")||g.players[0]>=4, text:"4명 이상 모여야 제대로 재미있는 게임인가요?"},
+  {id:"has_miniatures", fn:g=>g.theme.includes("미니어처다수")||g.component==="miniature", text:"미니어처(피규어)가 많이 들어있는 게임인가요?"},
+  {id:"classic_old", fn:g=>g.theme.includes("고전게임")||g.theme.includes("전통게임원형"), text:"수십 년 이상 된 고전/전통 게임인가요?"},
+  {id:"kobo_famous", fn:g=>g.theme.includes("코보게유통"), text:"코리아보드게임즈에서 나온 게임인가요?"},
+  {id:"box_big", fn:g=>g.time>=120&&(g.component==="miniature"||g.component==="wooden"||g.expansion), text:"박스가 크고 구성물이 많은 게임인가요?"},
+  {id:"quick_replay", fn:g=>g.time<=20&&g.difficulty<=1, text:"한 판 끝나면 바로 한 판 더 하게 되는 게임인가요?"},
+  {id:"thinky_euro", fn:g=>g.theme.includes("독일유로")||g.theme.includes("라세르다급")||g.mechanism.includes("일꾼배치")&&g.weight>=3.0, text:"일꾼배치나 자원관리가 핵심인 정통 유로 게임인가요?"},
+];
+
+
+
+// ── 게임 DB 자동 태그 보완 ──
+(function enrichGames(){
+  const am = (names, tag) => GAMES.forEach(g => { if(names.includes(g.name)&&!g.mechanism.includes(tag)) g.mechanism.push(tag); });
+  const ag = (names, tag) => GAMES.forEach(g => { if(names.includes(g.name)&&!g.genre.includes(tag))    g.genre.push(tag); });
+  const at = (names, tag) => GAMES.forEach(g => { if(names.includes(g.name)&&!g.theme.includes(tag))    g.theme.push(tag); });
+
+  am(["티츄","스페이스 크루","스컬킹","트릭케리언","위저드 익스트림","갱스터","퍼스트 클래스","하트 오브 크라운","배틀 라인"],"트릭테이킹");
+  ag(["티츄","스페이스 크루","스컬킹","트릭케리언","위저드 익스트림","갱스터","퍼스트 클래스"],"트릭테이킹");
+  am(["매직 메이즈","키친 러시","갤락시 트루커","아이스 쿨","픽셔너리"],"실시간");
+  am(["할리갈리","할리갈리 딜럭스","도블","닥터 유후","젝스님트"],"반응");
+  ag(["할리갈리","할리갈리 딜럭스","도블","아이스 쿨","닥터 유후"],"반사신경");
+  ag(["판데믹 레거시 시즌1","판데믹 레거시 시즌2","글룸헤이븐","프로스트헤이븐","에이언즈 엔드: 레거시","테인티드 그레일"],"레거시");
+  am(["판데믹 레거시 시즌1","판데믹 레거시 시즌2","글룸헤이븐","프로스트헤이븐","에이언즈 엔드: 레거시"],"레거시");
+  am(["푸에르토리코","산 후앙","레이스 포 더 갤럭시","롤 포 더 갤럭시","브룸 서비스","비티컬처 에센셜 에디션"],"역할선택");
+  am(["딕싯","저스트 원","7 원더스","젝스님트","탑텐","글래스 로드","갤락시 트루커"],"동시행동");
+  am(["오를레앙","크베들린부르크의 돌팔이 약장수"],"가방빌딩");
+  am(["촐킨"],"기어");
+  am(["잠입"],"프로그래밍");
+  am(["크립티드","전지적 추리 시점","행성 X를 찾아서","튜링 머신","디셉션: 홍콩 살인사건","알케미스트"],"추론");
+  ag(["크립티드","전지적 추리 시점","행성 X를 찾아서","튜링 머신","디셉션: 홍콩 살인사건","알케미스트","화이트채플에서 온 편지","크라임줌","클루"],"추리");
+  ag(["데드 오브 윈터","로빈슨 크루소","디스 워 오브 마인","포비든 아일랜드","포비든 데저트","포비든 스카이","일곱번째 대륙"],"생존");
+  ag(["쓰루 더 에이지스","시볼루션","네이션스","리바이브","혁신의 시대","촐킨","전국: 첫 번째 제국"],"문명");
+  ag(["히트 질주의 열기","롱 샷","위너스 서클"],"레이싱");
+  am(["글룸헤이븐","프로스트헤이븐","디센트","썬더스톤","클랭크","클랭크 카타콤","엘더베일의 거처","원 덱 던전","슬레이 더 스파이어"],"던전");
+  am(["어콰이어","1830: 철도 회사와 강도남작","1862: 이스턴 카운티에 불어온 철도 열풍","에이지 오브 스팀","스탁파일","블랙 프라이데이"],"주식");
+  am(["롱 샷","위너스 서클","마닐라","스탁파일","스컬킹","갱스터","위저드 익스트림"],"베팅");
+  am(["딕싯","텔레스트레이션","픽셔너리"],"그림");
+  am(["치킨차차","코코너츠","도블"],"기억");
+  am(["크로키놀","아이스 쿨"],"플리킹");
+  am(["7 원더스","레이스 포 더 갤럭시","러브레터","스카우트","티츄","히트 질주의 열기"],"손패관리");
+  am(["광기의 저택 2판","언락 에스케이프 어드벤처","언락 5"],"앱");
+  at(["황혼의 투쟁","워터게이트"],"냉전");
+  at(["세키가하라"],"전국시대");
+  at(["비티컬처 에센셜 에디션"],"와인");
+  at(["천국과 맥주","기도하고 일하라"],"수도원");
+  at(["셰익스피어"],"연극");
+  at(["튜링 머신"],"컴퓨터");
+  at(["더 루프","트래지디 루퍼","아나크로니","타임 스토리즈"],"시간여행");
+  at(["더 루프","트래지디 루퍼"],"루프");
+  at(["시계탑에 흐른 피"],"고딕");
+  at(["촐킨","티칼"],"마야");
+  at(["클랭크","클랭크 카타콤","잠입"],"도둑");
+  at(["슬레이 더 스파이어"],"로그라이크");
+  at(["티그리스 앤 유프라테스"],"메소포타미아");
+  at(["퍼스트 클래스","1830: 철도 회사와 강도남작","1862: 이스턴 카운티에 불어온 철도 열풍","에이지 오브 스팀","스팀"],"기차");
+  at(["아나크로니","리바이브","데드 오브 윈터"],"포스트아포칼립스");
+  at(["패스 오브 글로리"],"1차세계대전");
+  at(["액시스 앤 얼라이즈 1942"],"2차세계대전");
+  at(["반지 전쟁","반지의 제왕","반지의 제왕 카드게임"],"반지의제왕");
+  at(["마블 챔피언스"],"마블");
+  at(["레전더리 인카운터: 에일리언 덱빌딩 게임"],"에일리언");
+  at(["왕좌의 게임"],"왕좌의게임");
+  at(["스플렌더: 포켓몬"],"포켓몬");
+  at(["스타 워즈: 덱빌딩 게임","스타워즈 임페리얼 어썰트"],"스타워즈");
+  at(["배틀스타 갤럭티카"],"배틀스타갈락티카");
+  at(["글룸헤이븐","프로스트헤이븐","엘더베일의 거처","원 덱 던전"],"던전");
+  at(["카베르나","오딘을 위하여"],"드워프");
+  at(["알케미스트"],"연금술");
+  at(["몸바사","티칼"],"아프리카");
+  at(["고아","아르낙의 잊혀진 유적"],"인도");
+  at(["마르코 폴로","마르코 폴로 2"],"실크로드");
+  at(["랭카스터"],"장미전쟁");
+  at(["케일러스","카멜롯의 그림자","테인티드 그레일","랭카스터"],"아서왕");
+  at(["아를의 평원","오를레앙","노트르담"],"프랑스");
+  at(["코임브라","네비가도르","리스보아"],"포르투갈");
+  at(["클랜 오브 칼레도니아"],"스코틀랜드");
+  at(["업세션","랭카스터"],"빅토리아");
+  at(["오딘을 위하여","블러드 레이지"],"바이킹");
+  at(["오딘을 위하여","블러드 레이지"],"북유럽신화");
+  at(["히트 질주의 열기"],"레이싱");
+  at(["롱 샷","위너스 서클","마닐라"],"경마");
+  at(["스컬킹","포트로얄","피드 더 크라켄","마라카이보"],"해적");
+  at(["웬디 어른이 되렴"],"피터팬");
+  at(["원더랜드 워"],"이상한나라의앨리스");
+  at(["아르낙의 잊혀진 유적","티칼"],"고고학");
+  at(["칸반 EV","칸반 오토모티브 레볼루션"],"자동차");
+  at(["칸반 EV","칸반 오토모티브 레볼루션"],"공장");
+  at(["제이드 시티"],"조직폭력");
+  at(["뱀파이어 더 매스커레이드"],"뱀파이어");
+
+  // solo 보완
+  ["아그리콜라","테라포밍 마스","윙스팬","아크 노바","스피릿 아일랜드","정령섬","글룸헤이븐","프로스트헤이븐",
+   "팬데믹","판데믹 레거시 시즌1","판데믹 레거시 시즌2","엘드리치 호러","아컴 호러",
+   "포비든 아일랜드","포비든 데저트","포비든 스카이","매직 메이즈","잠입",
+   "투 매니 본즈","에이언즈 엔드","에이언즈 엔드: 영원한 전쟁","에이언즈 엔드: 레거시",
+   "슬레이 더 스파이어","원 덱 던전","패스파인더 어드벤처 카드게임","일곱번째 대륙",
+   "슬리핑 갓즈","리바이브","세티","행성 X를 찾아서","튜링 머신","시계탑에 흐른 피",
+   "다윈의 여정","버라지","칸반 EV","뉴클리엄","아르낙의 잊혀진 유적",
+   "케스카디아","캐스캐디아","버건디의 성","오딘을 위하여","클랜 오브 칼레도니아",
+   "리스보아","카네기","카베르나","오를레앙","마라카이보","아나크로니",
+   "온 마스","서쪽 왕국의 성기사","갤러리스트","라 그랑하","고아",
+   "엘더베일의 거처","광기의 저택 2판","나무 밑에서","글래스 로드","트루아",
+   "웰컴 투 더 문","보이드폴","케일러스","마르코 폴로","그랜드 오스트리아 호텔",
+   "업세션","뉴턴","야찌","롤 플레이어","맵 메이커","사바나 파크","행성 X를 찾아서",
+   "하모니즈","윙스팬 아시아"
+  ].forEach(name => { const g = GAMES.find(g=>g.name===name); if(g) g.solo=true; });
+
+  // component 보완
+  ["글룸헤이븐","프로스트헤이븐","디센트","스몰 월드","킹 오브 도쿄","킹 오브 뉴욕",
+   "블러드 레이지","원더랜드 워","테인티드 그레일","스타워즈 임페리얼 어썰트"
+  ].forEach(name => { const g = GAMES.find(g=>g.name===name); if(g) g.component="miniature"; });
+
+  ["카탄","카탄의 개척자","가이아 프로젝트","테라포밍 마스","황혼의 투쟁","패스 오브 글로리"
+  ].forEach(name => { const g = GAMES.find(g=>g.name===name); if(g&&g.component==="card") g.component="hex"; });
+
+
+  // ═══ 대규모 테마/메커니즘 재매핑 (변별력 강화) ═══
+
+  // --- 파티/카드게임 세분화 (현대 → 구체적 테마) ---
+  at(["저스트 원","텔레스트레이션","픽셔너리","픽토매니아","타부","스크래블"],"단어그림");
+  at(["도블","할리갈리","할리갈리 딜럭스","닥터 유후","슬랩잭","스피드","나인 타일"],"반사신경");
+  at(["인사이더","인사이더 마스터","언더커버","임포스터","마피아","웨어울프","원나잇 얼티밋 웨어울프","얼티밋 웨어울프 딜럭스","시크릿 히틀러","레지스탕스","배틀스타 갈락티카","피드 더 크라켄"],"정체숨김");
+  at(["유노","러미","루미큐브","칼라 에잇","노 땡스","레드7","리버스","스카이조","랭크","젝스 님트","젝스님트","라마"],"숫자카드");
+  at(["젠가","덩크 더 퍽","크로키놀","아이스 쿨","아이스 쿨 2","해적루비","코코너츠"],"손재주");
+  at(["더 마인드","스페이스 크루","스카우트","하나비"],"묵시소통");
+  at(["포커","야찌","캔트 스탑","라스 베가스","라스 베가스 로얄","쿼츠","킹 오브 도쿄","킹 오브 뉴욕"],"도박운");
+  at(["딕싯","딕싯 오디세이","디크립토","헤드 밴드"],"연상추측");
+  at(["코드네임","코드네임 픽처스","코드네임 딥 언더커버","암호명 듀엣","코드 네임스"],"스파이단어");
+  at(["스파이폴","디셉션: 홍콩 살인사건"],"정체숨김");
+  at(["스플렌더","스플렌더 대결","스플렌더 듀얼","스플렌더 마블","센추리 스파이스 로드","센추리 스파이스 로드: 골렘 에디션"],"보석자원");
+  
+  // --- 게임 메커니즘 구체화 ---
+  am(["도블","할리갈리","할리갈리 딜럭스","닥터 유후","슬랩잭","스피드","나인 타일"],"반응");
+  am(["젠가","크로키놀","아이스 쿨","아이스 쿨 2","해적루비","코코너츠","덩크 더 퍽"],"손재주");
+  am(["더 마인드","하나비"],"제한소통");
+  am(["스카우트","티츄","스컬킹","관단"],"클라이밍");
+
+  // --- 전략게임 테마 보강 ---
+  at(["아그리콜라","카베르나","아를의 평원","기도하고 일하라","필드 오브 그린"],"농업목축");
+  at(["윙스팬","윙스팬 아시아","웜스팬","포레스트 셔플","케스카디아","캐스캐디아","캐스캐디아 롤링","하모니즈","아크노바","아크 노바","사바나 파크"],"동물자연");
+  at(["테라포밍 마스","온 마스","세티","가이아 프로젝트"],"행성개발");
+  at(["브라스 버밍엄","브라스 랭커셔","파워 그리드","에이지 오브 스팀","칸반 EV","칸반 오토모티브 레볼루션"],"산업네트워크");
+  at(["도미니언","클랭크","클랭크 카타콤","스타 렐름","스타 리얼름스","아센션","하트 오브 크라운","썬더스톤"],"덱빌딩게임");
+  at(["카르카손","킹도미노","아줄","아줄 썸머 파빌리온","아줄 퀸스 가든","패치워크","우봉고","블로커스","구루구루 만다라"],"타일퍼즐");
+  at(["루트","스몰 월드","엘 그란데","리스크","넥서스 옵스","테라 미스티카"],"영토전쟁");
+  at(["글룸헤이븐","글룸헤이븐 죠스 오브 더 라이언","프로스트헤이븐","디센트","아컴 호러 카드게임","슬레이 더 스파이어","원 덱 던전","타이니 에픽 던전","메이지 나이트"],"던전모험");
+  at(["팬데믹","팬데믹 레거시 시즌1","팬데믹 레거시 시즌2","판데믹 이베리아","스피릿 아일랜드","정령섬","포비든 아일랜드","포비든 데저트","포비든 스카이","매직 메이즈","잠입","레전드 오브 안도르","데드 오브 윈터","로빈슨 크루소"],"협동미션");
+  at(["7 원더스","7 원더스 대결","7 원더스 건축가"],"고대건축");
+  at(["카탄","카탄의 개척자","카탄 주니어","마이 퍼스트 카탄"],"카탄시리즈");
+  at(["티켓 투 라이드","티켓 투 라이드 아메리카","티켓 투 라이드 유럽","티켓 투 라이드: 노르딕"],"기차여행");
+  at(["엑시트 시리즈","언락 시리즈","언락 에스케이프 어드벤처","이스케이프 룸 더 게임"],"방탈출");
+  
+  // --- 중복 게임 구별용 태그 ---
+  at(["스플렌더 듀얼","7 원더스 대결","패치워크","하이브","쿼리도","코리도르","잃어버린 도시","벚꽃이 내리는 시대에 결투를","배틀 라인","쇼텐토텐","폭스 인 더 포레스트","폭스 인 더 포레스트 듀엣","타르기","스플렌더 대결","앙코르"],"2인특화");
+  at(["카탄의 개척자"],"오리지널");
+  at(["딕싯 오디세이"],"확장독립");
+  at(["코드네임 픽처스"],"그림버전");
+  at(["인사이더 마스터"],"상위버전");
+  at(["할리갈리 딜럭스"],"딜럭스");
+  at(["아크 노바"],"빅박스");
+  at(["캐스캐디아"],"영문판");
+  at(["스타 렐름"],"구판명");
+
+  // --- 게임 스타일/분위기 태그 ---
+  at(["모노폴리","부루마블","인생게임"],"클래식보드");
+  at(["윷놀이","화투","장기","바둑","오목"],"한국전통");
+  at(["체스","바둑","장기","오목","커넥트 포","헥스","쿼리도","코리도르","블로커스","하이브","산토리니","아발론","인쉬","오르도","마스터마인드"],"순수추상");
+  at(["매직 더 개더링","유희왕","포켓몬 카드게임","네트러너"],"TCG");
+  at(["엑스컴 보드게임","스타크래프트 보드게임","건담 워","배틀스타 갈락티카","왕좌의 게임","어 게임 오브 쓰론즈","디아블로 더 보드게임"],"IP게임");
+
+
+  // ═══ 마피아/사회추리 게임 세분화 ═══
+  // 사회자(진행자) 필요
+  at(["마피아","웨어울프","얼티밋 웨어울프 딜럭스"],"사회자필요");
+  // 사회자 불필요 (앱 or 자체 진행)
+  at(["시크릿 히틀러","레지스탕스","원나잇 얼티밋 웨어울프","인사이더","인사이더 마스터","스파이폴","언더커버","임포스터","디셉션: 홍콩 살인사건","피드 더 크라켄","크툴루를 건드리지 마라","시계탑에 흐른 피","쉐도우 헌터즈","카멜롯의 그림자","데드 오브 윈터","배틀스타 갈락티카","네메시스"],"사회자불필요");
+  // 탈락 있음 (죽으면 구경)
+  at(["마피아","웨어울프","얼티밋 웨어울프 딜럭스","뱅","쉐도우 헌터즈"],"탈락있음");
+  // 탈락 없음 (끝까지 참여)
+  at(["시크릿 히틀러","레지스탕스","원나잇 얼티밋 웨어울프","인사이더","인사이더 마스터","스파이폴","언더커버","임포스터","디셉션: 홍콩 살인사건","피드 더 크라켄","시계탑에 흐른 피","데드 오브 윈터"],"탈락없음");
+  // 팀전 (선 vs 악)
+  at(["마피아","웨어울프","얼티밋 웨어울프 딜럭스","시크릿 히틀러","레지스탕스","원나잇 얼티밋 웨어울프","피드 더 크라켄","카멜롯의 그림자","크툴루를 건드리지 마라","배틀스타 갈락티카","데드 오브 윈터","시계탑에 흐른 피"],"선악팀전");
+  // 단어 힌트로 정체 파악
+  at(["언더커버","임포스터","인사이더","인사이더 마스터","스파이폴"],"단어정체");
+  // 투표로 추방
+  at(["마피아","웨어울프","얼티밋 웨어울프 딜럭스","시크릿 히틀러","원나잇 얼티밋 웨어울프","크툴루를 건드리지 마라","시계탑에 흐른 피"],"투표추방");
+  // 추리/증거 기반
+  at(["디셉션: 홍콩 살인사건","크립티드","전지적 추리 시점","시계탑에 흐른 피"],"증거추리");
+  // 대규모 파티 (8인+)
+  at(["마피아","웨어울프","얼티밋 웨어울프 딜럭스","원나잇 얼티밋 웨어울프","시크릿 히틀러","레지스탕스","피드 더 크라켄","시계탑에 흐른 피","크툴루를 건드리지 마라"],"대규모파티");
+  // 시계탑에 흐른 피 특수 태그
+  at(["시계탑에 흐른 피"],"사회추리");
+  ag(["시계탑에 흐른 피"],"숨겨진역할");
+
+
+  // ═══ 테마 부족 게임 보강 ═══
+  at(["쓰루 더 데저트"],"낙타");
+  at(["파르테논"],"신전");
+  at(["바이킹"],"약탈");
+  at(["보난자"],"콩");
+  at(["마이 시티"],"레거시타일");
+  at(["빌라 팔레티"],"예술");
+  at(["카드라인"],"퀴즈");
+  at(["야수의 집"],"동물");
+  at(["판도라의 상자"],"그리스신화");
+  at(["롤 플레이어"],"주사위캐릭터");
+  at(["피치카"],"어린이게임");
+  at(["라보카"],"균형쌓기");
+  at(["스택버거"],"균형쌓기");
+  at(["미카도"],"손재주막대");
+  at(["올리버스 매직 오벌"],"손재주공");
+  at(["배틀십"],"좌표추측");
+  at(["치킨 아웃"],"도박운");
+  at(["플레인체이스"],"MTG");
+  at(["배틀콘"],"1대1격투");
+  at(["메가라"],"고대문명건설");
+  at(["아쿠에둑타스"],"수로건설");
+  at(["피아자"],"타일건축");
+  at(["스컬킹"],"트릭해적");
+  at(["클릭스","스펙트라"],"색깔추상");
+  at(["하이 소사이어티"],"사치품경매");
+  at(["캡스톤 게임즈"],"격자배치");
+  at(["빙고"],"추첨놀이");
+
+  // ═══ 미들 전략 게임 세분화 ═══
+  // SDJ(올해의 게임상) 수상/후보급 가족전략
+  at(["킹도미노","아줄","케스카디아","카르카손","티켓 투 라이드","스플렌더","코드네임","하모니즈","디크립토","캔트 스탑","스카이팀"],"SDJ급");
+  // KDJ(숙련자 게임상) 수상/후보급
+  at(["윙스팬","이스탄불","브라스 버밍엄","케일러스","트루아","그레이트 웨스턴 트레일","버건디의 성","아크노바","에버델","붉은 대성당"],"KDJ급");
+  // 독일계 유로 (드라이 유로)
+  at(["푸에르토리코","케일러스","르아브르","아그리콜라","오를레앙","트루아","버건디의 성","그랜드 오스트리아 호텔","코임브라","한자 토이토니카","알함브라"],"독일유로");
+  // 라세르다(복잡한 유로) 스타일
+  at(["리스보아","칸반 EV","칸반 오토모티브 레볼루션","갤러리스트","온 마스","세티"],"라세르다급");
+  
+  // ═══ 구별 불가 쌍 해결 ═══
+  at(["브라스 버밍엄"],"2018년작");
+  at(["브라스 랭커셔"],"원조버전");
+  at(["리버스"],"거꾸로숫자");
+  at(["랭크"],"순위매기기");
+  at(["티켓 투 라이드 유럽"],"유럽맵");
+  at(["티켓 투 라이드 아메리카"],"미국맵");
+  at(["할리갈리"],"과일원조");
+  at(["할리갈리 딜럭스"],"딜럭스버전");
+
+  // ═══ 가벼운 게임 세분화 ═══
+  at(["젠가","미카도","올리버스 매직 오벌","스택버거","라보카","해적루비","크로키놀","아이스 쿨","아이스 쿨 2"],"물리기술게임");
+  at(["라비린스","카루바","마라케시","인디고"],"미로이동");
+  at(["킹도미노","카르카손","아줄","케스카디아","하모니즈","패치워크","우봉고","블로커스","붉은 대성당"],"타일배치입문");
+  at(["산토리니","쿼리도","하이브","오목","커넥트 포"],"2인추상입문");
+  at(["러브레터","스카우트","포인트 살라드","노 땡스","레드7","스시 고","스시 고 파티","라마","포트로얄"],"간단카드입문");
+
+
+  // ═══ 마피아류 게임별 고유 특성 (2차 보강) ═══
+  
+  // 밤/낮 페이즈가 있는 게임 (밤에 눈감고 역할 수행)
+  at(["마피아","웨어울프","얼티밋 웨어울프 딜럭스","원나잇 얼티밋 웨어울프","시계탑에 흐른 피"],"밤낮페이즈");
+  
+  // 미션 투표 방식 (팀을 구성해 미션 수행)
+  at(["레지스탕스","시계탑에 흐른 피"],"미션수행");
+  
+  // 정책/법안 투표 방식
+  at(["시크릿 히틀러"],"정책투표");
+  
+  // 단어 한 개씩 돌아가며 말하기
+  at(["언더커버","임포스터"],"단어돌림");
+  
+  // 20개 질문/스무고개 방식
+  at(["인사이더","인사이더 마스터"],"스무고개");
+  
+  // 장소 기반 질문
+  at(["스파이폴"],"장소질문");
+  
+  // 증거 카드 기반
+  at(["디셉션: 홍콩 살인사건"],"증거카드");
+  
+  // 선장/항해 방식
+  at(["피드 더 크라켄"],"항해선장");
+  
+  // 늑대인간/마을 테마 세분화
+  at(["마피아"],"이탈리아마피아");
+  at(["웨어울프","원나잇 얼티밋 웨어울프","얼티밋 웨어울프 딜럭스"],"늑대인간테마");
+  at(["시크릿 히틀러"],"나치테마");
+  at(["레지스탕스"],"저항군테마");
+  at(["크툴루를 건드리지 마라"],"크툴루테마");
+  
+  // 10분 이하 초단시간
+  at(["원나잇 얼티밋 웨어울프","스파이폴"],"10분게임");
+  
+  // 역할이 바뀜 (원나잇 특유)
+  at(["원나잇 얼티밋 웨어울프"],"역할교환");
+  
+  // 대인원 전용 (5명 이상 필수)
+  at(["마피아","웨어울프","얼티밋 웨어울프 딜럭스","시크릿 히틀러","레지스탕스","피드 더 크라켄"],"5인이상필수");
+  
+  // 앱/타이머 사용
+  at(["스파이폴","원나잇 얼티밋 웨어울프"],"타이머사용");
+  
+  // 보드/맵 있는 사회추리
+  at(["시계탑에 흐른 피","쉐도우 헌터즈","데드 오브 윈터","배틀스타 갈락티카","뱅"],"보드있는추리");
+  
+  // 카드 전투 있음
+  at(["뱅","쉐도우 헌터즈"],"카드전투추리");
+  
+  // 긴 세션 사회추리 (60분+)
+  at(["피드 더 크라켄","시계탑에 흐른 피","카멜롯의 그림자","데드 오브 윈터","배틀스타 갈락티카","네메시스"],"긴사회추리");
+
+
+  // ═══ 감사 결과 수정 ═══
+  
+  // 엔진빌딩 메커니즘 누락 보강
+  am(["센추리 스파이스 로드","레이스 포 더 갤럭시","르아브르","그레이트 웨스턴 트레일",
+      "브라스 버밍엄","세티","버슬 인 마이 머셀룸","크리쳐 컴포트","케스카디아"],"엔진빌딩");
+  
+  // 코드네임 시리즈 구별
+  at(["코드네임"],"오리지널단어");
+  at(["코드네임 픽처스"],"그림버전코드");
+  at(["코드네임 딥 언더커버"],"성인버전");
+  at(["암호명 듀엣","코드 네임스"],"2인협동버전");
+  
+  // 티켓투라이드 시리즈 구별
+  at(["티켓 투 라이드"],"오리지널미국");
+  at(["티켓 투 라이드 유럽"],"역기능추가");
+  at(["티켓 투 라이드 아메리카"],"미국맵리뉴얼");
+  at(["티켓 투 라이드: 노르딕"],"소인원맵");
+  
+  // 할리갈리 시리즈 구별 (딜럭스는 컵 추가)
+  at(["할리갈리"],"벨치기원조");
+  at(["할리갈리 딜럭스"],"컵추가버전");
+  
+  // 물리/손재주 게임 세분화  
+  at(["젠가","스택버거","라보카"],"쌓기균형");
+  at(["미카도"],"막대뽑기");
+  at(["해적루비"],"검꽂기");
+  at(["올리버스 매직 오벌"],"공굴리기");
+  at(["아이스 쿨","아이스 쿨 2"],"튕기기슈팅");
+  at(["크로키놀"],"원반튕기기");
+  at(["코코너츠"],"원숭이바나나");
+  at(["덩크 더 퍽"],"하키");
+  
+  // 킹도미노 vs 라비린스 구별
+  at(["킹도미노"],"도미노매칭");
+  at(["라비린스"],"미로찾기");
+  at(["블로커스"],"면적차지하기");
+  
+  // 캔트스탑 vs 뱀과사다리 구별
+  at(["캔트 스탑"],"등산주사위");
+  at(["뱀과 사다리"],"어린이클래식");
+  
+  // 워터게이트 vs 런던 구별 (둘 다 2인 카드 전략)
+  at(["워터게이트"],"줄다리기2인");
+  at(["런던"],"도시건설카드");
+  
+  // 에버델 테마 보강
+  at(["에버델"],"동물마을건설");
+  
+  // 10Q 게임들에 고유 식별 추가
+  at(["팬데믹"],"바이러스확산");
+  at(["스카이조"],"마이너스피하기");
+  at(["산토리니"],"그리스건축2인");
+  at(["쿼리도"],"벽세우기");
+  at(["오목"],"다섯줄잇기");
+  at(["세티"],"외계문명탐색");
+  at(["테케누"],"오벨리스크");
+  at(["마이 시티"],"레거시도시");
+  at(["잎사귀"],"나뭇잎수집");
+
+
+  // ═══ 협동 게임 세분화 ═══
+  
+  // 순수협동 (배신자 없음) vs 배신자 있음
+  at(["팬데믹","팬데믹 레거시 시즌1","팬데믹 레거시 시즌2","판데믹 이베리아",
+      "스피릿 아일랜드","글룸헤이븐","글룸헤이븐 죠스 오브 더 라이언","프로스트헤이븐",
+      "포비든 아일랜드","포비든 데저트","포비든 스카이",
+      "매직 메이즈","잠입","레전드 오브 안도르","로빈슨 크루소","더 마인드",
+      "스페이스 크루","스카이팀","저스트 원","하나비","키친 러시","암호명 듀엣",
+      "에이언즈 엔드","투 매니 본즈","마블 챔피언스","킵 더 히어로즈 아웃","캐슬 팬닉",
+      "메나라","킹 오브 몬스터 아일랜드","나무 밑에서","탑텐","슬리핑 갓즈"],"순수협동");
+  
+  // 배신자 가능성 있는 협동
+  at(["데드 오브 윈터","배틀스타 갈락티카","시계탑에 흐른 피","카멜롯의 그림자","네메시스"],"배신자가능");
+  
+  // 협동 덱빌딩/카드 전투
+  at(["에이언즈 엔드","마블 챔피언스","아컴 호러 카드게임","레전더리 인카운터: 에일리언 덱빌딩 게임",
+      "드래곤 파이어","패스파인더 어드벤처 카드게임","슬레이 더 스파이어"],"협동카드전투");
+  
+  // 방탈출 계열
+  at(["엑시트 시리즈","언락 시리즈","언락 에스케이프 어드벤처","이스케이프 룸 더 게임","하우스 오브 다 빈치"],"방탈출퍼즐");
+  
+  // 크툴루/러브크래프트 계열
+  at(["아컴 호러","아컴 호러 카드게임","엘더사인","엘드리치 호러","광기의 저택 2판"],"크툴루협동");
+  
+  // 판타지 모험/캠페인 RPG
+  at(["글룸헤이븐","글룸헤이븐 죠스 오브 더 라이언","프로스트헤이븐","테인티드 그레일",
+      "레전드 오브 안도르","드래곤 파이어","패스파인더 어드벤처 카드게임","원 덱 던전",
+      "타이니 에픽 던전","방랑기사단","물타의 관문"],"판타지협동RPG");
+  
+  // 생존/탐험 계열
+  at(["로빈슨 크루소","디스 워 오브 마인","포비든 아일랜드","포비든 데저트","포비든 스카이",
+      "데드 오브 윈터","일곱번째 대륙","슬리핑 갓즈","루이스 앤 클락"],"생존탐험");
+  
+  // 실시간 협동
+  at(["매직 메이즈","키친 러시"],"실시간협동");
+  
+  // 추리/수사 협동
+  at(["크라임줌","탐정의 도시","디텍티브","전지적 추리 시점","잠입"],"수사협동");
+  
+  // 가벼운 협동 (weight < 2.0)
+  at(["더 마인드","저스트 원","탑텐","스페이스 크루","스카이팀","포비든 아일랜드",
+      "매직 메이즈","더 오레곤 트레일","키친 러시","메나라","암호명 듀엣"],"가벼운협동");
+  
+  // 무거운 협동 (weight >= 3.5)
+  at(["글룸헤이븐","프로스트헤이븐","스피릿 아일랜드","로빈슨 크루소","투 매니 본즈",
+      "아컴 호러","아컴 호러 카드게임"],"무거운협동");
+  
+  // 포비든 시리즈 구별
+  at(["포비든 아일랜드"],"섬침몰");
+  at(["포비든 데저트"],"사막폭풍");
+  at(["포비든 스카이"],"하늘비행");
+  
+  // 유사 게임 쌍 구별
+  at(["글룸헤이븐"],"원조글룸");
+  at(["프로스트헤이븐"],"후속작겨울");
+  at(["글룸헤이븐 죠스 오브 더 라이언"],"입문용미니");
+  at(["에이언즈 엔드"],"마법사방어");
+  at(["마블 챔피언스"],"슈퍼히어로IP");
+  at(["아컴 호러"],"보드판크툴루");
+  at(["엘드리치 호러"],"세계크툴루");
+  at(["엘더사인"],"주사위크툴루");
+  at(["광기의 저택 2판"],"앱연동크툴루");
+  at(["팬데믹 레거시 시즌1"],"시즌1레거시");
+  at(["팬데믹 레거시 시즌2"],"시즌2레거시");
+  at(["타임스토리즈"],"시간여행카드");
+  at(["저스트 원"],"한단어협동");
+  at(["탑텐"],"숫자협동파티");
+  at(["레전더리 인카운터: 에일리언 덱빌딩 게임"],"에일리언IP");
+  at(["인시던트"],"사건추적");
+  at(["팬텀 오페라"],"유령추적");
+  at(["좀비사이드"],"좀비미니어처");
+  at(["슬레이 더 스파이어"],"로그라이크카드");
+  at(["반지의 제왕"],"반지원정대");
+
+
+  // ═══ 전략적 협동 게임에 "전략" 장르 추가 ═══
+  ag(["에이언즈 엔드","마블 챔피언스","글룸헤이븐","글룸헤이븐 죠스 오브 더 라이언",
+      "프로스트헤이븐","스피릿 아일랜드","아컴 호러","아컴 호러 카드게임",
+      "로빈슨 크루소","투 매니 본즈","잠입","슬레이 더 스파이어",
+      "팬데믹 레거시 시즌1","팬데믹 레거시 시즌2","엘드리치 호러",
+      "디텍티브","엑스컴 보드게임","드래곤 파이어","좀비사이드",
+      "레전드 오브 안도르","반지의 제왕","방랑기사단","더 루프",
+      "시계탑에 흐른 피","패스파인더 어드벤처 카드게임","디스 워 오브 마인",
+      "광기의 저택 2판","테인티드 그레일","레전더리 인카운터: 에일리언 덱빌딩 게임"],"전략");
+
+
+  // ═══ 전략 장르 누락 보강 ═══
+  // 덱빌딩 게임들 - 전략적 판단이 핵심
+  ag(["도미니언","클랭크","클랭크 카타콤","썬더스톤","스타 리얼름스","아센션",
+      "에이언즈 엔드","마블 챔피언스","아컴 호러 카드게임","드래곤 파이어",
+      "슬레이 더 스파이어","레전더리 인카운터: 에일리언 덱빌딩 게임",
+      "패스파인더 어드벤처 카드게임","엘도라도","퀘스트 포 엘 도라도",
+      "하트 오브 크라운","플레인체이스","엘더베일의 거처","투 매니 본즈","원 덱 던전"],"전략");
+  
+  // 협동이면서 전략적인 게임들
+  ag(["팬데믹 레거시 시즌1","팬데믹 레거시 시즌2","글룸헤이븐","글룸헤이븐 죠스 오브 더 라이언",
+      "아컴 호러","잠입","로빈슨 크루소","디스 워 오브 마인","네메시스","테인티드 그레일",
+      "프로스트헤이븐","시계탑에 흐른 피","엘드리치 호러","투 매니 본즈","배틀스타 갈락티카",
+      "디텍티브","엑스컴 보드게임","좀비사이드","데드 오브 윈터"],"전략");
+  
+  // 추리/비대칭 게임 전략 추가
+  ag(["화이트채플 살인사건","디센트","스타워즈 임페리얼 어썰트","임페리얼 어썰트",
+      "킬팀","피렌체의 왕자들","태양신 라","블랙 프라이데이","탐정의 도시",
+      "롤 플레이어","탐정: 시티 오브 앤젤스"],"전략");
+  
+  // TCG/CCG도 전략
+  ag(["매직 더 개더링","유희왕","포켓몬 카드게임"],"전략");
+  
+  // 협동 장르 누락 보강
+  ag(["엑시트 시리즈","하우스 오브 다 빈치","전지적 추리 시점"],"협동");
+
+
+  // ═══ 추가 변별력 태그 ═══
+  
+  // 외래어 이름 vs 한글 이름
+  // (대부분이 외래어이므로 "순한글 이름"을 태깅)
+  at(["윷놀이","화투","장기","바둑","오목","할리갈리","할리갈리 딜럭스","도블","젠가",
+      "잎사귀","벚꽃이 내리는 시대에 결투를","잃어버린 도시","잠입",
+      "폭발하는 새끼고양이","나무 밑에서"],"한글이름");
+  
+  // 셋업 오래 걸리는 게임
+  at(["글룸헤이븐","프로스트헤이븐","아컴 호러","엘드리치 호러","광기의 저택 2판",
+      "테인티드 그레일","네메시스","디센트","좀비사이드","배틀스타 갈락티카",
+      "트와일라잇 임페리엄","시빌리제이션","메이지 나이트","투 매니 본즈",
+      "스피릿 아일랜드","에이지 오브 스팀","1830: 철도 회사와 강도남작"],"셋업오래걸림");
+  
+  // 코리아보드게임즈(코보게) 유통 유명작
+  at(["아그리콜라","테라포밍 마스","카탄","카르카손","도미니언","팬데믹",
+      "티켓 투 라이드","글룸헤이븐","윙스팬","뱅","스플렌더","루미큐브",
+      "할리갈리","코드네임","7 원더스","아줄","킹도미노","블로커스",
+      "우봉고","아컴 호러 카드게임","에버델","마블 챔피언스"],"코보게유통");
+  
+  // 베스트 인원 세분화
+  at(["패치워크","하이브","7 원더스 대결","스플렌더 듀얼","워터게이트",
+      "쿼리도","잃어버린 도시","배틀 라인","스카이팀","폭스 인 더 포레스트 듀엣",
+      "타르기","앙코르","암호명 듀엣","벚꽃이 내리는 시대에 결투를","라보카"],"베스트2인");
+  at(["카탄","푸에르토리코","코드네임","텔레스트레이션","보난자",
+      "셰리프 오브 노팅엄","시크릿 히틀러","마피아","웨어울프"],"베스트4인이상");
+  
+  // 원래 다른 나라 전통 게임
+  at(["마작","포커","러미","루미큐브","체스","바둑","장기","윷놀이","화투",
+      "오목","티츄","관단"],"전통게임원형");
+  
+  // 보드게임카페에서 자주 보이는 게임
+  at(["스플렌더","카탄","루미큐브","할리갈리","도블","블로커스","젠가",
+      "다빈치 코드","텔레스트레이션","뱅","마피아","인생게임","모노폴리",
+      "부루마블","코드네임","딕싯","킹도미노","아줄","우봉고","러브레터",
+      "스컬","해적루비","라비린스"],"카페단골");
+  
+  // 미니어처/피규어 많은 게임
+  at(["글룸헤이븐","프로스트헤이븐","디센트","좀비사이드","네메시스",
+      "킹 오브 도쿄","킹 오브 뉴욕","배틀스타 갈락티카","테인티드 그레일",
+      "투 매니 본즈","블러드 레이지","원더랜드 워","스타워즈 임페리얼 어썰트",
+      "킹 오브 몬스터 아일랜드"],"미니어처다수");
+  
+  // 출시 시기 세분화
+  at(["체스","바둑","장기","오목","윷놀이","화투","포커","마피아",
+      "모노폴리","부루마블","인생게임","뱀과 사다리","빙고","러미"],"고전게임");
+  at(["카탄","푸에르토리코","엘 그란데","티그리스 앤 유프라테스","사무라이",
+      "리스크","도미니언","파워 그리드","아그리콜라","르아브르"],"2000년대이전");
+})();
+
+
+
+
+
+// ── 게임별 확인 질문 (spike questions) ──
+const SPIKE_QS = {
+  "카탄":"육각형 타일 위에 도로와 마을을 짓는 게임인가요?",
+  "아그리콜라":"농장을 운영하며 가족을 먹여살리는 게임인가요?",
+  "테라포밍 마스":"화성을 녹색 행성으로 바꾸는 게임인가요?",
+  "7 원더스":"고대 불가사의를 건설하며 카드를 돌려받는 게임인가요?",
+  "도미니언":"카드를 사서 덱을 만드는 덱빌딩의 원조인가요?",
+  "스플렌더":"보석 칩을 모아 귀족을 유치하는 게임인가요?",
+  "티켓 투 라이드":"기차 노선을 연결하는 게임인가요?",
+  "카르카손":"타일을 놓아 도시·도로·수도원을 완성하는 게임인가요?",
+  "푸에르토리코":"역할을 선택해 건물을 짓고 상품을 배송하는 게임인가요?",
+  "파워 그리드":"발전소를 경매로 사서 도시에 전기를 공급하나요?",
+  "레이스 포 더 갤럭시":"우주 행성 카드를 동시에 내려놓는 게임인가요?",
+  "르아브르":"항구에서 자원을 모아 건물을 짓는 게임인가요?",
+  "브라스 버밍엄":"산업혁명 시대 영국에서 운하와 철도를 놓는 게임인가요?",
+  "브라스 랭커셔":"브라스의 원조 버전으로 랭커셔 배경인가요?",
+  "윙스팬":"새를 서식지에 배치하며 도감을 채우는 게임인가요?",
+  "아크노바":"동물원을 설계하고 운영하는 게임인가요?",
+  "이스탄불":"상인이 시장을 돌며 보석을 모으는 게임인가요?",
+  "쓰루 더 에이지스":"카드로 문명을 발전시키는 대작 문명 게임인가요?",
+  "트와일라잇 임페리엄":"우주 제국 간 정치와 전쟁을 하는 초대형 게임인가요?",
+  "스몰 월드":"판타지 종족들이 작은 세계에서 영토를 다투나요?",
+  "엘 그란데":"스페인에서 기사를 배치해 영토를 다투는 게임인가요?",
+  "쓰루 더 데저트":"전략적 판단이 중요한 게임인가요?",
+  "사무라이":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "아줄":"포르투갈 타일을 골라 벽면을 장식하는 게임인가요?",
+  "케스카디아":"북미 야생동물을 서식지에 배치하는 게임인가요?",
+  "킹도미노":"도미노 형태의 땅 타일을 골라 왕국을 만드나요?",
+  "타케노코":"대나무를 키우고 팬더가 먹는 게임인가요?",
+  "패치워크":"천 조각 타일로 퀼트 보드를 채우는 2인 게임인가요?",
+  "우봉고":"퍼즐 조각을 제한 시간 안에 맞추는 게임인가요?",
+  "센추리 스파이스 로드":"향신료 큐브를 변환하며 카드를 구매하나요?",
+  "포레스트 셔플":"숲속 나무에 동물과 식물을 붙이는 카드 게임인가요?",
+  "갤러리스트":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "루트":"숲속 동물 세력이 비대칭으로 싸우는 게임인가요?",
+  "버슬 인 마이 머셀룸":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "온 마스":"화성에 기지를 건설하는 무거운 전략 게임인가요?",
+  "퀀텀":"주사위를 많이 굴리는 게임인가요?",
+  "넥서스 옵스":"주사위를 많이 굴리는 게임인가요?",
+  "리스크":"전 세계 지도에서 주사위로 영토 전쟁을 하나요?",
+  "시빌리제이션":"직접 전투를 하는 게임인가요?",
+  "파르테논":"경매나 입찰이 있는 게임인가요?",
+  "앤데버 에이지 오브 세일":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "앙코르":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "산 후안":"카드 플레이가 중심인 게임인가요?",
+  "그레이트 웨스턴 트레일":"소를 몰고 캔자스시티까지 이동하는 게임인가요?",
+  "봉건제":"타일 배치가 핵심인 전략 게임인가요?",
+  "알함브라":"경매나 입찰이 있는 게임인가요?",
+  "바이킹":"다른 플레이어와 거래나 협상을 하나요?",
+  "보태니크":"타일 배치가 핵심인 전략 게임인가요?",
+  "마라케시":"경매나 입찰이 있는 게임인가요?",
+  "아줄 썸머 파빌리온":"타일 배치가 핵심인 전략 게임인가요?",
+  "아줄 퀸스 가든":"타일 배치가 핵심인 전략 게임인가요?",
+  "보난자":"콩을 심고 수확하며 다른 플레이어와 거래하나요?",
+  "피렌체의 왕자들":"경매나 입찰이 있는 게임인가요?",
+  "마이 시티":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "워터딥의 군주들":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "빌라 팔레티":"경매나 입찰이 있는 게임인가요?",
+  "카드라인":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "타임라인":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "야수의 집":"모두가 한 팀인 협동 게임인가요?",
+  "크리쳐 컴포트":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "나무 밑에서":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "하이브":"곤충 타일을 움직여 상대 여왕벌을 감싸는 게임인가요?",
+  "블로커스":"테트리스 모양 조각을 꼭짓점만 닿게 놓는 게임인가요?",
+  "쿼리도":"벽을 세워 상대를 방해하며 반대편에 도달하는 게임인가요?",
+  "아발론":"정확히 2명만 플레이하는 게임인가요?",
+  "산토리니":"건물을 올라가 3층에 먼저 서면 이기는 게임인가요?",
+  "체스":"킹을 잡는 것이 목표인 서양 장기인가요?",
+  "바둑":"흑백 돌로 집을 만드는 동양 전략 게임인가요?",
+  "장기":"초와 한으로 나뉘어 궁을 잡는 한국 전통 게임인가요?",
+  "오목":"다섯 개를 먼저 한 줄로 놓으면 이기는 게임인가요?",
+  "커넥트 포":"정확히 2명만 플레이하는 게임인가요?",
+  "헥스":"정확히 2명만 플레이하는 게임인가요?",
+  "팬데믹":"4가지 바이러스가 퍼지는 걸 막는 협동 게임인가요?",
+  "팬데믹 레거시 시즌1":"팬데믹 레거시의 첫 번째 시즌인가요?",
+  "팬데믹 레거시 시즌2":"황폐화된 세계를 복구하는 팬데믹 레거시 후속인가요?",
+  "글룸헤이븐":"카드로 전투하며 은퇴하는 캠페인 던전 크롤러인가요?",
+  "글룸헤이븐 죠스 오브 더 라이언":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "아컴 호러":"크툴루 세계에서 보드 위를 이동하며 싸우는 게임인가요?",
+  "아컴 호러 카드게임":"크툴루 세계의 캠페인 카드게임인가요?",
+  "엘더사인":"주사위를 굴려 크툴루 괴물을 막는 게임인가요?",
+  "매직 메이즈":"말 없이 영웅들을 쇼핑몰에서 움직이는 실시간 게임인가요?",
+  "포비든 아일랜드":"침몰하는 섬에서 보물을 구출하는 게임인가요?",
+  "포비든 데저트":"모래폭풍 속에서 비행선 부품을 찾는 게임인가요?",
+  "스피릿 아일랜드":"정령이 되어 식민지 침략자를 몰아내는 게임인가요?",
+  "레전드 오브 안도르":"영웅들이 성을 지키며 퀘스트를 수행하나요?",
+  "잠입":"도둑팀이 미리 프로그래밍해서 금고를 터는 게임인가요?",
+  "반지의 제왕":"모두가 한 팀인 협동 게임인가요?",
+  "레드 드래곤 인":"모두가 한 팀인 협동 게임인가요?",
+  "타임스토리즈":"모두가 한 팀인 협동 게임인가요?",
+  "디센트":"직접 전투를 하는 게임인가요?",
+  "방랑기사단":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "엑시트 시리즈":"1회용 방탈출 퍼즐 게임인가요?",
+  "언락 시리즈":"앱으로 진행하는 방탈출 카드 게임인가요?",
+  "룸 25":"보드 위에서 말을 이동시키는 게임인가요?",
+  "크라임줌":"실제 사건 파일을 분석하는 추리 게임인가요?",
+  "탐정: 시티 오브 앤젤스":"카드 플레이가 중심인 게임인가요?",
+  "하우스 오브 다 빈치":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "다스 보트":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "팬텀 오페라":"모두가 한 팀인 협동 게임인가요?",
+  "판도라의 상자":"가벼운 카드 게임인가요?",
+  "롤 포 더 갤럭시":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "야찌":"주사위를 많이 굴리는 게임인가요?",
+  "킹 오브 도쿄":"괴수가 되어 도쿄를 차지하려고 주사위를 굴리나요?",
+  "킹 오브 뉴욕":"직접 전투를 하는 게임인가요?",
+  "캔트 스탑":"주사위를 굴려 산을 오르다 멈출지 계속할지 정하나요?",
+  "롤 플레이어":"주사위를 많이 굴리는 게임인가요?",
+  "갈락시 트루커":"보드 위에서 말을 이동시키는 게임인가요?",
+  "클랭크":"보드 위에서 말을 이동시키는 게임인가요?",
+  "썬더스톤":"카드만으로 구성된 게임인가요?",
+  "스타 리얼름스":"직접 전투를 하는 게임인가요?",
+  "아센션":"가벼운 카드 게임인가요?",
+  "할리갈리":"과일 5개가 모이면 종을 빨리 치는 게임인가요?",
+  "코드네임":"스파이마스터가 한 단어 힌트로 팀원을 이끄는 게임인가요?",
+  "코드네임 픽처스":"카드만으로 구성된 게임인가요?",
+  "저스트 원":"한 사람에게 단어를 알려주기 위해 힌트를 쓰는 협동인가요?",
+  "딕싯":"추상적 그림 카드에 힌트를 붙여 투표하는 게임인가요?",
+  "딕싯 오디세이":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "텔레스트레이션":"그림과 단어를 번갈아 전달하는 전화기 게임인가요?",
+  "뱅":"보안관·무법자·배신자로 나뉘어 총싸움하나요?",
+  "마피아":"다른 플레이어와 거래나 협상을 하나요?",
+  "웨어울프":"늑대인간이 마을 사람을 잡아먹는 게임인가요?",
+  "언더커버":"비슷한 단어를 돌리며 다른 단어를 가진 사람을 찾나요?",
+  "쉐도우 헌터즈":"직접 전투를 하는 게임인가요?",
+  "러브레터":"16장 카드로 공주에게 편지를 전달하는 게임인가요?",
+  "스파이폴":"장소를 모르는 스파이를 질문으로 찾아내나요?",
+  "원나잇 얼티밋 웨어울프":"단 한 밤만에 끝나는 웨어울프인가요?",
+  "얼티밋 웨어울프 딜럭스":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "스컬":"꽃과 해골 코스터를 블러핑으로 뒤집는 게임인가요?",
+  "레지스탕스":"미션팀을 구성해 스파이를 찾아내는 게임인가요?",
+  "임포스터":"다른 주제를 받은 사람을 찾는 단어 게임인가요?",
+  "도블":"둥근 카드에서 같은 그림을 먼저 찾는 게임인가요?",
+  "루미큐브":"숫자 타일로 조합을 만들어 먼저 없애는 게임인가요?",
+  "유노":"같은 색이나 숫자 카드를 내며 먼저 없애는 게임인가요?",
+  "젠가":"나무 블록을 빼서 위에 쌓다가 무너뜨리면 지는 게임인가요?",
+  "픽셔너리":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "픽토매니아":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "타부":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "러미":"가벼운 카드 게임인가요?",
+  "인사이더":"스무고개를 하며 답을 아는 내부자를 찾나요?",
+  "배틀스타 갈락티카":"룰이 무겁고 복잡한 전략 게임인가요?",
+  "비아 네브로사":"타일 배치가 핵심인 전략 게임인가요?",
+  "할리갈리 딜럭스":"가벼운 카드 게임인가요?",
+  "코코너츠":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "피치카":"가벼운 카드 게임인가요?",
+  "라보카":"정확히 2명만 플레이하는 게임인가요?",
+  "아이스 쿨":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "치킨차차":"보드 위에서 말을 이동시키는 게임인가요?",
+  "스택버거":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "닥터 유후":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "미카도":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "올리버스 매직 오벌":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "부루마블":"주사위를 많이 굴리는 게임인가요?",
+  "모노폴리":"주사위를 굴려 부동산을 사고 임대료를 받는 게임인가요?",
+  "클루":"보드 위에서 말을 이동시키는 게임인가요?",
+  "배틀십":"정확히 2명만 플레이하는 게임인가요?",
+  "어 웜스 조트":"주사위를 많이 굴리는 게임인가요?",
+  "슬랩잭":"가벼운 카드 게임인가요?",
+  "덩크 더 퍽":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "치킨 아웃":"주사위를 많이 굴리는 게임인가요?",
+  "스크래블":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "매직 더 개더링":"원조 트레이딩 카드 게임으로 마나를 써서 싸우나요?",
+  "포켓몬 카드게임":"포켓몬을 소환해 배틀하는 TCG인가요?",
+  "유희왕":"정확히 2명만 플레이하는 게임인가요?",
+  "네트러너":"정확히 2명만 플레이하는 게임인가요?",
+  "셰도우런 크로스파이어":"모두가 한 팀인 협동 게임인가요?",
+  "플레인체이스":"카드 플레이가 중심인 게임인가요?",
+  "배틀콘":"직접 전투를 하는 게임인가요?",
+  "포커":"카드 플레이가 중심인 게임인가요?",
+  "킬팀":"정확히 2명만 플레이하는 게임인가요?",
+  "스타워즈 임페리얼 어썰트":"전략적 판단이 중요한 게임인가요?",
+  "스타크래프트 보드게임":"직접 전투를 하는 게임인가요?",
+  "건담 워":"직접 전투를 하는 게임인가요?",
+  "블러드레이지":"직접 전투를 하는 게임인가요?",
+  "스피드":"정확히 2명만 플레이하는 게임인가요?",
+  "쇼텐토텐":"정확히 2명만 플레이하는 게임인가요?",
+  "메가라":"직접 전투를 하는 게임인가요?",
+  "엘도라도":"보드 위에서 말을 이동시키는 게임인가요?",
+  "퀸스 갬빗":"정확히 2명만 플레이하는 게임인가요?",
+  "에버델":"숲속 동물 마을에 건물과 주민을 배치하나요?",
+  "잎사귀":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "카탄 주니어":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "마이 퍼스트 카탄":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "셰리프 오브 노팅엄":"물건을 가방에 넣고 셰리프에게 블러핑하나요?",
+  "티켓 투 라이드 유럽":"카드만으로 구성된 게임인가요?",
+  "티켓 투 라이드 아메리카":"카드만으로 구성된 게임인가요?",
+  "노 땡스":"칩을 걸어 숫자 카드를 피하는 게임인가요?",
+  "타이니 에픽 갤럭시":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "타이니 에픽 던전":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "메이지 나이트":"직접 전투를 하는 게임인가요?",
+  "루이스 앤 클락":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "로빈슨 크루소":"무인도에서 생존하며 시나리오를 클리어하나요?",
+  "화이트채플 살인사건":"정확히 2명만 플레이하는 게임인가요?",
+  "킹즈버그":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "아쿠에둑타스":"타일 배치가 핵심인 전략 게임인가요?",
+  "암호명 듀엣":"정확히 2명만 플레이하는 게임인가요?",
+  "스플렌더 마블":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "탐정의 도시":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "피아자":"경매나 입찰이 있는 게임인가요?",
+  "캐슬 팬닉":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "임페리얼":"경매나 입찰이 있는 게임인가요?",
+  "셰프마스터":"카드 플레이가 중심인 게임인가요?",
+  "가이아 프로젝트":"외계 종족으로 행성을 식민화하는 게임인가요?",
+  "카르타헤나":"가벼운 카드 게임인가요?",
+  "포트로얄":"가벼운 카드 게임인가요?",
+  "인카":"보드 위에서 말을 이동시키는 게임인가요?",
+  "스컬킹":"해적 테마의 트릭테이킹으로 정확한 승수를 예측하나요?",
+  "뮤지엄":"카드만으로 구성된 게임인가요?",
+  "폭발하는 새끼고양이":"가벼운 카드 게임인가요?",
+  "좀비사이드":"좀비를 미니어처로 잡는 협동 게임인가요?",
+  "젝스 님트":"카드 플레이가 중심인 게임인가요?",
+  "이스케이프 룸 더 게임":"모두가 한 팀인 협동 게임인가요?",
+  "그랜드 오스트리아 호텔":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "대항해시대 보드게임":"보드 위에서 말을 이동시키는 게임인가요?",
+  "워터게이트":"각 플레이어가 완전히 다른 능력을 갖나요?",
+  "드래곤 캐슬":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "아르나크의 잃어버린 유적":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "런던":"카드를 주로 사용하는 게임인가요?",
+  "마스터마인드":"정확히 2명만 플레이하는 게임인가요?",
+  "오르도":"정확히 2명만 플레이하는 게임인가요?",
+  "클릭스":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "스펙트라":"보드 위에서 말을 이동시키는 게임인가요?",
+  "바이러스":"확장판이 여러 개 나온 유명 시리즈인가요?",
+  "스페이스 베이스":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "포비든 스카이":"하늘에서 로켓 부품을 모아 탈출하는 게임인가요?",
+  "캐슬 오브 매드 킹 루드비히":"경매나 입찰이 있는 게임인가요?",
+  "메디치":"경매나 입찰이 있는 게임인가요?",
+  "카오스 인 더 올드 월드":"룰이 무겁고 복잡한 전략 게임인가요?",
+  "다빈치 코드":"상대의 숫자 타일 순서를 추리하는 게임인가요?",
+  "인디고":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "차이나타운":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "아그리콜라 동물이 우선":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "파밀리아":"카드 플레이가 중심인 게임인가요?",
+  "오사카":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "상트페테르부르크":"경매나 입찰이 있는 게임인가요?",
+  "스카이팀":"조종사와 부조종사가 비행기를 착륙시키는 2인 게임인가요?",
+  "레드7":"색깔 규칙을 바꿔가며 이기는 카드 게임인가요?",
+  "모나크":"카드 플레이가 중심인 게임인가요?",
+  "하이 소사이어티":"경매나 입찰이 있는 게임인가요?",
+  "코드네임 딥 언더커버":"카드만으로 구성된 게임인가요?",
+  "인사이더 마스터":"플레이어 간 협상이 중요한 게임인가요?",
+  "퀘이크":"주사위를 많이 굴리는 게임인가요?",
+  "폭스 인 더 포레스트":"정확히 2명만 플레이하는 게임인가요?",
+  "폭스 인 더 포레스트 듀엣":"정확히 2명만 플레이하는 게임인가요?",
+  "러브레터 공주의 비밀":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "아키텍트 오브 더 웨스트 킹덤":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "어 유리 워":"정확히 2명만 플레이하는 게임인가요?",
+  "러닝 위드 더 불즈":"주사위를 많이 굴리는 게임인가요?",
+  "버드 바자":"경매나 입찰이 있는 게임인가요?",
+  "인시던트":"모두가 한 팀인 협동 게임인가요?",
+  "퍼스트 클래스":"카드 플레이가 중심인 게임인가요?",
+  "잃어버린 도시":"정확히 2명만 플레이하는 게임인가요?",
+  "사마르칸트":"카드 플레이가 중심인 게임인가요?",
+  "더 오레곤 트레일":"모두가 한 팀인 협동 게임인가요?",
+  "뱀과 사다리":"주사위를 많이 굴리는 게임인가요?",
+  "에코":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "마야 제국":"타일 배치가 핵심인 전략 게임인가요?",
+  "언더워터 시티":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "포인트 살라드":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "어 게임 오브 쓰론즈":"직접 전투를 하는 게임인가요?",
+  "시즌스":"주사위를 많이 굴리는 게임인가요?",
+  "다운 인 플레임스":"가벼운 카드 게임인가요?",
+  "임페리얼 어썰트":"룰이 무겁고 복잡한 전략 게임인가요?",
+  "사이쓰":"대체 역사 1920년대 동유럽에서 메카를 움직이나요?",
+  "코스믹 인카운터":"플레이어 간 협상이 중요한 게임인가요?",
+  "디텍티브":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "더 마인드":"말 없이 숫자 카드를 오름차순으로 내는 게임인가요?",
+  "보물섬":"보드 위에서 말을 이동시키는 게임인가요?",
+  "아일 오브 스카이":"경매나 입찰이 있는 게임인가요?",
+  "엑스컴 보드게임":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "스타 워즈 반란군":"직접 전투를 하는 게임인가요?",
+  "네메시스":"외계생물이 나타난 우주선에서 탈출하는 게임인가요?",
+  "테케누":"타일 배치가 핵심인 전략 게임인가요?",
+  "리버스":"가벼운 카드 게임인가요?",
+  "맵 메이커":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "크릴":"가벼운 카드 게임인가요?",
+  "퀘스트 포 엘 도라도":"보드 위에서 말을 이동시키는 게임인가요?",
+  "코럴":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "사바나 파크":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "필드 오브 그린":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "키친 러시":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "제이드 시티":"플레이어 간 협상이 중요한 게임인가요?",
+  "드래곤 파이어":"모두가 한 팀인 협동 게임인가요?",
+  "럭키넘버스":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "헤게모니":"카드 플레이가 중심인 게임인가요?",
+  "버건디의 성":"주사위로 타일을 골라 영지를 꾸미는 게임인가요?",
+  "아르낙의 잊혀진 유적":"유적을 탐험하며 덱빌딩과 일꾼배치를 하나요?",
+  "칸반 EV":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "황혼의 투쟁":"미소 냉전을 카드로 싸우는 2인 전략 게임인가요?",
+  "버라지":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "클랜 오브 칼레도니아":"스코틀랜드에서 위스키와 치즈를 생산하나요?",
+  "오딘을 위하여":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "리스보아":"카드 플레이가 중심인 게임인가요?",
+  "카네기":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "촐킨":"돌니바퀴(기어)가 돌아가는 마야 테마 일꾼배치인가요?",
+  "반지 전쟁":"직접 전투를 하는 게임인가요?",
+  "위대한 로렌초":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "스페이스 크루":"말을 제한하며 우주 미션을 수행하는 트릭테이킹인가요?",
+  "카베르나":"동굴을 파고 드워프 농장을 운영하는 게임인가요?",
+  "혁신의 시대":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "트라야누스":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "스피크이지":"카드 플레이가 중심인 게임인가요?",
+  "백로성":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "여명의 제국":"직접 전투를 하는 게임인가요?",
+  "듄":"다른 플레이어와 거래나 협상을 하나요?",
+  "오를레앙":"가방에서 일꾼 타일을 뽑아 행동하는 게임인가요?",
+  "벚꽃이 내리는 시대에 결투를":"직접 전투를 하는 게임인가요?",
+  "트릭케리언":"카드 플레이가 중심인 게임인가요?",
+  "뉴클리엄":"타일 배치가 핵심인 전략 게임인가요?",
+  "에이지 오브 스팀":"경매나 입찰이 있는 게임인가요?",
+  "알케미스트":"경매나 입찰이 있는 게임인가요?",
+  "마르코 폴로":"주사위를 일꾼처럼 쓰며 실크로드를 여행하나요?",
+  "에이언즈 엔드":"마법사가 되어 덱을 섞지 않고 보스를 잡는 게임인가요?",
+  "티츄":"2:2 팀으로 카드를 먼저 없애는 클라이밍 게임인가요?",
+  "요코하마":"보드 위에서 말을 이동시키는 게임인가요?",
+  "시계탑에 흐른 피":"악마를 찾아내는 사회추리 협동 게임인가요?",
+  "케일러스":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "다윈의 여정":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "이클립스":"직접 전투를 하는 게임인가요?",
+  "행성 X를 찾아서":"카드만으로 구성된 게임인가요?",
+  "엘드리치 호러":"세계 지도를 돌며 크툴루 신을 막는 게임인가요?",
+  "투 매니 본즈":"뼈주사위로 전투하는 무거운 협동 RPG인가요?",
+  "세티":"외계 문명의 흔적을 탐사하는 게임인가요?",
+  "갤러틱 크루즈":"카드 플레이가 중심인 게임인가요?",
+  "웬디 어른이 되렴":"모두가 한 팀인 협동 게임인가요?",
+  "엔데버 에이지 오브 세일":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "비티컬처 에센셜 에디션":"포도를 재배하고 와인을 만드는 게임인가요?",
+  "왕좌의 게임":"룰이 무겁고 복잡한 전략 게임인가요?",
+  "시볼루션":"주사위를 많이 굴리는 게임인가요?",
+  "모던아트":"경매나 입찰이 있는 게임인가요?",
+  "크로키놀":"나무 원반을 손가락으로 튕겨 중앙에 넣는 게임인가요?",
+  "워 체스트":"경매나 입찰이 있는 게임인가요?",
+  "전지적 추리 시점":"모두가 한 팀인 협동 게임인가요?",
+  "크립티드":"보드 위에서 말을 이동시키는 게임인가요?",
+  "다섯 부족":"경매나 입찰이 있는 게임인가요?",
+  "태그 팀":"가벼운 카드 게임인가요?",
+  "광기의 저택 2판":"앱으로 진행하며 저택을 탐험하는 크툴루 게임인가요?",
+  "태양신 라":"경매나 입찰이 있는 게임인가요?",
+  "아나크로니":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "마라카이보":"카리브해를 항해하며 무역하는 게임인가요?",
+  "트루아":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "마블 챔피언스":"마블 히어로로 악당과 싸우는 카드게임인가요?",
+  "하트 오브 크라운":"카드 플레이가 중심인 게임인가요?",
+  "하모니즈":"동물을 3D 서식지에 배치하는 퍼즐 게임인가요?",
+  "원드러스 크리처":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "블랙 프라이데이":"카드 플레이가 중심인 게임인가요?",
+  "티칼":"경매나 입찰이 있는 게임인가요?",
+  "남티그리스의 학자":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "네비가도르":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "1862: 이스턴 카운티에 불어온 철도 열풍":"룰이 무겁고 복잡한 전략 게임인가요?",
+  "네이션스":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "클랭크 카타콤":"타일 배치가 핵심인 전략 게임인가요?",
+  "보이드폴":"카드 플레이가 중심인 게임인가요?",
+  "패스 오브 글로리":"정확히 2명만 플레이하는 게임인가요?",
+  "킵 더 히어로즈 아웃":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "테인티드 그레일":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "기도하고 일하라":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "디스 워 오브 마인":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "크베들린부르크의 돌팔이 약장수":"약 재료를 가방에서 뽑는 밀거나서거나 게임인가요?",
+  "슬레이 더 스파이어":"비디오 게임 원작의 로그라이크 덱빌딩인가요?",
+  "리바이브":"카드 플레이가 중심인 게임인가요?",
+  "인쉬":"정확히 2명만 플레이하는 게임인가요?",
+  "원더랜드 워":"직접 전투를 하는 게임인가요?",
+  "카르디아":"정확히 2명만 플레이하는 게임인가요?",
+  "디크립토":"카드만으로 구성된 게임인가요?",
+  "갱스터":"블러핑이 핵심인 게임인가요?",
+  "칸반 오토모티브 레볼루션":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "데드 오브 윈터":"좀비 세상에서 생존하되 배신자가 있을 수 있나요?",
+  "히트 질주의 열기":"카드 플레이가 중심인 게임인가요?",
+  "스카우트":"5분이면 끝나는 아주 간단한 게임인가요?",
+  "슬리핑 갓즈":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "태양 너머로":"타일 배치가 핵심인 전략 게임인가요?",
+  "캐슬 콤보":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "고아":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "라 그랑하":"타일 배치가 핵심인 전략 게임인가요?",
+  "엘더베일의 거처":"룰이 무겁고 복잡한 전략 게임인가요?",
+  "광기의 저택 1판":"보드 위에서 말을 이동시키는 게임인가요?",
+  "1830: 철도 회사와 강도남작":"룰이 무겁고 복잡한 전략 게임인가요?",
+  "서버비아":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "키플라워":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "패스파인더 어드벤처 카드게임":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "몸바사":"경매나 입찰이 있는 게임인가요?",
+  "천국과 맥주":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "전국: 첫 번째 제국":"타일 배치가 핵심인 전략 게임인가요?",
+  "티그리스 앤 유프라테스":"타일 배치가 핵심인 전략 게임인가요?",
+  "스탁파일":"경매나 입찰이 있는 게임인가요?",
+  "언락 에스케이프 어드벤처":"모두가 한 팀인 협동 게임인가요?",
+  "한자 토이토니카":"보드 위에서 말을 이동시키는 게임인가요?",
+  "테러스케이프":"직접 전투를 하는 게임인가요?",
+  "스위트 랜드":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "디셉션: 홍콩 살인사건":"법의학자의 힌트로 살인 도구와 증거를 맞추나요?",
+  "브룸 서비스":"보드 위에서 말을 이동시키는 게임인가요?",
+  "마리아":"직접 전투를 하는 게임인가요?",
+  "업세션":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "스플렌더 대결":"정확히 2명만 플레이하는 게임인가요?",
+  "멘 네페르":"경매나 입찰이 있는 게임인가요?",
+  "카탄의 개척자":"주사위를 많이 굴리는 게임인가요?",
+  "세키가하라":"정확히 2명만 플레이하는 게임인가요?",
+  "어콰이어":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "베일 오브 이터니티":"카드만으로 구성된 게임인가요?",
+  "카멜롯의 그림자":"카드 플레이가 중심인 게임인가요?",
+  "항로개척자":"타일 배치가 핵심인 전략 게임인가요?",
+  "아를의 평원":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "시크릿 히틀러":"파시스트를 찾아내며 정책을 통과시키는 게임인가요?",
+  "티펜탈의 선술집":"주사위를 많이 굴리는 게임인가요?",
+  "블러드 레이지":"직접 전투를 하는 게임인가요?",
+  "서스펙트 게임: 클로즈드 서클 미스터리":"카드 플레이가 중심인 게임인가요?",
+  "윙스팬 아시아":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "롱 샷":"주사위를 많이 굴리는 게임인가요?",
+  "트래지디 루퍼":"카드만으로 구성된 게임인가요?",
+  "탑텐":"모두가 한 팀인 협동 게임인가요?",
+  "피드 더 크라켄":"해적선을 조종하며 크라켄 숭배자를 찾는 게임인가요?",
+  "일곱번째 대륙":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "배틀 라인":"3장씩 포커 조합을 만들어 깃발을 차지하나요?",
+  "더 루프":"모두가 한 팀인 협동 게임인가요?",
+  "코임브라":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "석기시대":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "서쪽 왕국의 성기사":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "웰컴 투 더 문":"가벼운 카드 게임인가요?",
+  "커맨드 앤 컬러스 앤션츠":"정확히 2명만 플레이하는 게임인가요?",
+  "센추리 스파이스 로드: 골렘 에디션":"카드 플레이가 중심인 게임인가요?",
+  "젝스님트":"카드 플레이가 중심인 게임인가요?",
+  "물타의 관문":"모두가 한 팀인 협동 게임인가요?",
+  "글래스 로드":"카드 플레이가 중심인 게임인가요?",
+  "액시스 앤 얼라이즈 1942":"직접 전투를 하는 게임인가요?",
+  "위저드 익스트림":"카드 플레이가 중심인 게임인가요?",
+  "마닐라":"주사위를 많이 굴리는 게임인가요?",
+  "판데믹 이베리아":"모두가 한 팀인 협동 게임인가요?",
+  "보라 보라":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "위대한 달무티":"가벼운 카드 게임인가요?",
+  "니폰":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "카를로스 마그너스":"경매나 입찰이 있는 게임인가요?",
+  "타르기":"사막 교차점에 일꾼을 놓는 2인 전용 게임인가요?",
+  "플립 7":"카드를 뒤집다가 멈출 타이밍을 정하는 게임인가요?",
+  "크툴루를 건드리지 마라":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "노트르담":"보드 위에서 말을 이동시키는 게임인가요?",
+  "랭카스터":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "프로스트헤이븐":"글룸헤이븐의 후속작으로 겨울 배경인가요?",
+  "위너스 서클":"주사위를 많이 굴리는 게임인가요?",
+  "튜링 머신":"카드만으로 구성된 게임인가요?",
+  "셰익스피어":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "레전더리 인카운터: 에일리언 덱빌딩 게임":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "티켓 투 라이드: 노르딕":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "원 덱 던전":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "뉴턴":"카드 플레이가 중심인 게임인가요?",
+  "기즈모":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "붉은 대성당":"주사위 바퀴를 돌려 자원을 모아 성당을 짓나요?",
+  "어스":"생태계를 만들며 다른 플레이어 행동에도 반응하나요?",
+  "듄 임페리움":"듄 세계에서 일꾼배치와 덱빌딩을 하는 게임인가요?",
+  "언더그로브":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "스카이조":"마이너스 점수를 피하며 카드 격자를 뒤집는 게임인가요?",
+  "시 솔트 앤 페이퍼":"가벼운 카드 게임인가요?",
+  "웜스팬":"벌레를 서식지에 배치하는 윙스팬 스타일 게임인가요?",
+  "태양 아래에서":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "언더워터 시티즈":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "헤드 밴드":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "컬러 오브 파리":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "라스 베가스":"주사위를 많이 굴리는 게임인가요?",
+  "라스 베가스 로얄":"주사위를 많이 굴리는 게임인가요?",
+  "쿼츠":"블러핑이 핵심인 게임인가요?",
+  "캡스톤 게임즈":"보드 위에서 말을 이동시키는 게임인가요?",
+  "메나라":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "칼라 에잇":"가벼운 카드 게임인가요?",
+  "라마":"숫자 카드를 내거나 포기하며 마이너스를 줄이는 게임인가요?",
+  "인생게임":"룰렛을 돌려 직업을 정하고 인생을 사는 게임인가요?",
+  "빙고":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "윷놀이":"윷을 던져 말 네 개를 먼저 돌아오게 하는 게임인가요?",
+  "화투":"카드를 주로 사용하는 게임인가요?",
+  "라온":"가벼운 카드 게임인가요?",
+  "해적루비":"해적 통에 칼을 꽂다가 해적이 튀어나오면 지나요?",
+  "라비린스":"미로 타일을 밀어 보물까지 길을 만드는 게임인가요?",
+  "스플렌더 듀얼":"스플렌더의 2인 대결 버전인가요?",
+  "7 원더스 대결":"7 원더스의 2인 대결 버전인가요?",
+  "7 원더스 건축가":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "랭크":"가벼운 카드 게임인가요?",
+  "나인 타일":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "스시 고":"초밥 카드를 돌려받으며 세트를 모으는 게임인가요?",
+  "스시 고 파티":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "언디스커버드":"점점 강해지는 엔진을 구축하는 게임인가요?",
+  "파이브 트라이브스":"경매나 입찰이 있는 게임인가요?",
+  "테라 미스티카":"종족별로 땅을 개간하고 건물을 업그레이드하나요?",
+  "마르코 폴로 2":"일꾼을 칸에 놓아 행동하는 게임인가요?",
+  "구루구루 만다라":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "카루바":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "아이스 쿨 2":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+  "킹 오브 몬스터 아일랜드":"혼자서도 플레이 가능한 협동 게임인가요?",
+  "캐스캐디아 롤링":"주사위를 많이 굴리는 게임인가요?",
+  "관단":"티츄의 업그레이드 버전으로 덱 2개를 쓰는 중국 게임인가요?",
+  "갤럭시 트럭":"타일을 놓아 무언가를 만드는 가벼운 게임인가요?",
+  "코드 네임스":"아이도 할 수 있을 만큼 쉬운 게임인가요?",
+};
+
+
+// ── 이름 초성 추출 유틸 ──
+function getChosung(str){
+  const cho=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  const r=new Set();
+  for(const c of str){const code=c.charCodeAt(0)-0xAC00;if(code>=0&&code<=11171)r.add(cho[Math.floor(code/588)]);}
+  return r;
+}
+
+// ── 게임 로직 ──
+let candidates=[], asked=new Set(), history=[], qNum=0, currentQ=null, gameOver=false, nameQCount=0, lastNameCheckAt=999, wrongGuesses=[], currentGuess=null;
+
+// 이름 질문 전략:
+// 후보가 특정 구간(20이하, 8이하, 3이하)에 도달하면 이름 질문으로 검증
+// → 맞으면 후보 줄고 추가 질문 후 답 산출
+// → 틀리면 후보 줄고 다시 일반 질문으로 복귀
+// 최대 3번, 같은 구간에서 연속 사용 안 함
+const NAME_THRESHOLDS = [15, 6, 3];
+
+function scoreNormal(q){
+  let yes=0;
+  for(const g of candidates){ try{if(q.fn(g))yes++;}catch(e){} }
+  const no=candidates.length-yes;
+  if(yes===0||no===0) return -1;
+  return Math.min(yes,no)/Math.max(yes,no);
+}
+
+function pickBestNormal(){
+  let best=null, bestScore=-1;
+  for(const q of QUESTIONS){
+    if(asked.has(q.id)||q.id.startsWith("nm_")) continue;
+    const s=scoreNormal(q);
+    if(s>bestScore){ bestScore=s; best=q; }
+  }
+  return best;
+}
+
+function pickBestName(){
+  let best=null, bestScore=-1;
+  for(const q of QUESTIONS){
+    if(asked.has(q.id)||!q.id.startsWith("nm_")) continue;
+    const s=scoreNormal(q);
+    if(s>bestScore){ bestScore=s; best=q; }
+  }
+  return best;
+}
+
+function shouldCheckName(){
+  if(nameQCount>=3) return false;
+  for(const th of NAME_THRESHOLDS){
+    if(candidates.length<=th && lastNameCheckAt>th) return true;
+  }
+  return false;
+}
+
+function pickNextQuestion(){
+  if(shouldCheckName()){
+    const nq=pickBestName();
+    if(nq){
+      for(const th of NAME_THRESHOLDS){ if(candidates.length<=th){ lastNameCheckAt=th; break; } }
+      return nq;
+    }
+  }
+  return pickBestNormal();
+}
+
+function filterCandidates(q,ans){
+  if(ans==="모르겠어요"||ans==="반반이에요") return;
+  candidates=candidates.filter(g=>{ try{ const v=q.fn(g); return ans==="예"?v:!v; }catch(e){return true;} });
+}
+
+function startGame(){
+  candidates=[...GAMES]; asked=new Set(); history=[]; qNum=0; gameOver=false; nameQCount=0; lastNameCheckAt=999; wrongGuesses=[]; currentGuess=null;
+  renderHistory(); nextQuestion();
+}
+
+let spikeTarget=null;
+
+function nextQuestion(){
+  if(gameOver) return;
+  if(candidates.length===0){ giveUp(); return; }
+  
+  // 후보 1~2개 → spike question으로 확인
+  if(candidates.length<=2){
+    const target = candidates[0];
+    const sq = SPIKE_QS[target.name];
+    if(sq && !asked.has("spike_"+target.name)){
+      asked.add("spike_"+target.name);
+      spikeTarget = target;
+      qNum++;
+      setBubble("🔍 " + sq);
+      renderAnswerBtns();
+      return;
+    }
+    // spike 없거나 이미 물어봤으면 바로 추측
+    makeGuess(target); return;
+  }
+  
+  currentQ=pickNextQuestion();
+  if(!currentQ){ makeGuess(candidates[0]); return; }
+  asked.add(currentQ.id); qNum++;
+  if(currentQ.id.startsWith("nm_")) nameQCount++;
+  setBubble(currentQ.text);
+  renderAnswerBtns();
+}
+
+function answer(ans){
+  if(gameOver) return;
+  
+  // spike question 답변 처리
+  if(spikeTarget){
+    const target = spikeTarget;
+    spikeTarget = null;
+    history.push({q:"🔍 확인 질문",a:ans});
+    renderHistory(); disableBtns();
+    setTimeout(()=>{
+      if(ans==="예"){
+        makeGuess(target);
+      } else {
+        // 해당 게임 제외하고 계속
+        candidates = candidates.filter(g => g.name !== target.name);
+        if(candidates.length===0) giveUp();
+        else nextQuestion();
+      }
+    },300);
+    return;
+  }
+  
+  if(!currentQ) return;
+  filterCandidates(currentQ,ans);
+  history.push({q:currentQ.text,a:ans});
+  renderHistory(); disableBtns();
+  setTimeout(()=>{
+    if(candidates.length<=1){ candidates.length===0?giveUp():makeGuess(candidates[0]); }
+    else { nextQuestion(); }
+  },300);
+}
+
+function makeGuess(game){
+  // 추측은 하지만 게임을 끝내지 않음 - 틀리면 계속 진행
+  currentGuess=game;
+  setBubble("🧞 제 답은 바로 이 게임입니다!");
+  const tags=[...game.genre,...game.mechanism.slice(0,2)].slice(0,5);
+  document.getElementById("controls").innerHTML=`
+    <div class="result-box">
+      <div class="result-label">지니의 추측 — ${qNum}번 질문</div>
+      <div class="result-game">${game.name}</div>
+      <div class="result-reason">${game.players[0]}~${game.players[1]}인 · 약 ${game.time}분 · 난이도 ${game.difficulty}/5</div>
+      <div class="tag-row">${tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div>
+    </div>
+    <div class="btn-row btn-row-2" style="margin-top:12px;">
+      <button class="btn-yes" onclick="onCorrect()">맞아요!</button>
+      <button class="btn-no" onclick="onWrong()">틀렸어요</button>
+    </div>
+    <button class="btn-small" onclick="startGame()">처음부터 다시</button>
+  `;
+}
+
+function giveUp(){
+  // 후보가 없어도 전체 DB에서 다시 시도
+  if(wrongGuesses.length < GAMES.length){
+    // 아직 안 물어본 게임이 있으면 전체에서 오답 제외 후 재시도
+    candidates = GAMES.filter(g => !wrongGuesses.includes(g.name));
+    if(candidates.length > 0){
+      setBubble("🧞 음... 다시 생각해볼게요! 질문을 더 해볼게요.");
+      document.getElementById("controls").innerHTML='';
+      setTimeout(()=>{ nextQuestion(); }, 500);
+      return;
+    }
+  }
+  gameOver=true;
+  setBubble("😔 정말 모르겠어요... 제 DB에 없는 게임인 것 같아요. 어떤 게임이었나요?");
+  document.getElementById("controls").innerHTML=`<button class="btn-gold" onclick="startGame()" style="width:100%;">다시 도전하기</button>`;
+}
+
+function onCorrect(){
+  gameOver=true;
+  document.getElementById("card").classList.add("correct-flash");
+  setBubble("🎉 맞혔어요! 역시 지니죠? 다시 도전해보세요!");
+  document.getElementById("controls").innerHTML=`<button class="btn-gold" onclick="startGame()" style="width:100%;padding:14px;">한 번 더</button>`;
+}
+
+function onWrong(){
+  // 틀린 게임 제외하고 계속 질문
+  document.getElementById("card").classList.add("wrong-flash");
+  if(currentGuess){
+    wrongGuesses.push(currentGuess.name);
+    candidates = candidates.filter(g => g.name !== currentGuess.name);
+    currentGuess = null;
+  }
+  if(candidates.length === 0){
+    // 후보가 없으면 전체에서 오답 제외 후 재시도
+    candidates = GAMES.filter(g => !wrongGuesses.includes(g.name));
+  }
+  if(candidates.length === 0){
+    giveUp(); return;
+  }
+  setBubble("🧞 아쉽네요! 다시 생각해볼게요...");
+  document.getElementById("controls").innerHTML='';
+  setTimeout(()=>{ nextQuestion(); }, 500);
+}
+
+// UI
+function setBubble(text){
+  const b=document.getElementById("bubble");
+  b.textContent=text;
+  b.className="bubble";
+}
+function renderAnswerBtns(){
+  document.getElementById("controls").innerHTML=`
+    <div class="btn-row btn-row-4">
+      <button class="btn-yes" onclick="answer('예')">예</button>
+      <button class="btn-no" onclick="answer('아니오')">아니오</button>
+      <button onclick="answer('모르겠어요')">모름</button>
+      <button onclick="answer('반반이에요')">반반</button>
+    </div>
+    <button class="btn-small" onclick="startGame()">처음부터 다시</button>
+  `;
+}
+function disableBtns(){
+  document.querySelectorAll("#controls button").forEach(b=>b.disabled=true);
+}
+function renderHistory(){
+  const area=document.getElementById("history-area");
+  if(!history.length){ area.innerHTML=""; return; }
+  const items=history.slice().reverse().slice(0,7).map(h=>
+    `<div class="history-item"><span class="history-q">${h.q}</span><span class="history-a">${h.a}</span></div>`
+  ).join("");
+  area.innerHTML=`<div class="history-area">${items}</div>`;
+}
+
+document.getElementById("controls").innerHTML=`
+  <button class="btn-gold" onclick="startGame()" style="width:100%;padding:14px;font-size:16px;">게임 시작 →</button>
+`;
+</script>
+</body>
+</html>
